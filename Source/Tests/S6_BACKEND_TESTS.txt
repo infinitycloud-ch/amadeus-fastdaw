@@ -1,0 +1,528 @@
+==============================================================================
+FASTDAW - SPRINT 6 QA
+PROCEDURES TESTS BACKEND (MOTEUR MULTIPISTE + MIDI ROUTING)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~40 minutes
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Build DEBUG avec tests:
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Lancer avec logs:
+   ./build_debug/fastdaw 2>&1 | tee fastdaw_s6_logs.txt
+
+3. Outils requis:
+   - Terminal (logs console)
+   - Activity Monitor (CPU/memoire)
+   - Clavier MIDI (ou MIDI virtuel)
+   - Pianoteq VST installe
+   - Plugins: Compresseur, Limiteur
+
+4. Verifier plugins disponibles:
+   ls /Library/Audio/Plug-Ins/VST3/ | grep -i pianoteq
+
+==============================================================================
+SECTION 1 - TESTS UNITAIRES AUTOMATISES
+==============================================================================
+
+TEST T100, T103-T108, T112-T113 - UNIT TESTS
+---------------------------------------------
+Actions:
+1. Lancer tests multipiste:
+   ./build_debug/fastdaw_tests "[multipiste]"
+
+Verifier resultats:
+[ ] T100 - Chargement 6 pistes: PASS
+[ ] T103 - Compresseur: PASS
+[ ] T104 - Limiteur: PASS
+[ ] T106 - Mute: PASS
+[ ] T107 - Solo: PASS
+[ ] T108 - Armed: PASS
+[ ] T112 - VU meters: PASS
+[ ] T113 - Master meter: PASS
+
+2. Lancer tests MIDI routing:
+   ./build_debug/fastdaw_tests "[midi][routing]"
+
+Verifier resultats:
+[ ] T109 - MIDI routing SELECTED: PASS
+[ ] T110 - MIDI routing ARMED: PASS
+[ ] T111 - MIDI channel map: PASS
+
+Critere FAIL:
+- >1 test echoue
+
+Noter dans rapport:
+- Tests PASS: ___/11
+- Tests FAIL: ___/11
+- Assertions failed: [COPIER]
+
+==============================================================================
+SECTION 2 - TESTS BACKEND MANUELS (MULTIPISTE)
+==============================================================================
+
+TEST T100-M - CHARGEMENT 6 PISTES BACKEND
+------------------------------------------
+Actions:
+1. Lancer FastDAW
+2. Creer 6 pistes (via UI ou code)
+3. Observer logs console
+
+Verifier logs:
+[ ] Log "Mixer::addTrack()" x6
+[ ] Log "Track created: 0" ... "Track created: 5"
+[ ] Pas d'erreur "Max tracks reached"
+
+Verifier etat backend:
+   grep -i "track" fastdaw_s6_logs.txt | head -20
+
+Critere PASS:
+- 6 pistes creees, logs coherents
+
+Critere FAIL:
+- <6 pistes creees
+- Erreur memoire
+
+Noter:
+- Pistes creees: ___/6
+- Logs propres: OUI/NON
+
+
+TEST T101-M - LATENCE PIANOTEQ BACKEND
+---------------------------------------
+Actions:
+1. Track 1: charger Pianoteq VST
+2. Observer logs chargement
+
+Verifier logs:
+[ ] Log "Loading VST: Pianoteq"
+[ ] Log "Plugin loaded successfully"
+[ ] Temps chargement: ___ ms
+
+3. Jouer note MIDI (clavier ou Piano Roll)
+4. Mesurer latence audio (ecouteurs)
+
+Verifier:
+[ ] Latence percue <20ms (inaudible)
+[ ] Audio stable (pas de crackles)
+
+Tester buffer underruns:
+   grep -i "underrun\|xrun\|dropout" fastdaw_s6_logs.txt
+
+Critere PASS:
+- Latence <20ms
+- Aucun underrun
+
+Critere FAIL:
+- Latence >50ms
+- Underruns frequents
+
+Noter:
+- Latence percue: ___ ms
+- Underruns: ___
+
+
+TEST T102-M - MULTIPLE PLUGINS BACKEND
+---------------------------------------
+Actions:
+1. Track 1, 2, 3: charger Pianoteq
+2. Observer CPU usage (Activity Monitor)
+
+Verifier logs:
+[ ] 3x "Plugin loaded successfully"
+[ ] Pas d'erreur "Out of memory"
+
+3. Jouer notes sur les 3 tracks simultanement
+4. Observer CPU et logs
+
+Verifier:
+[ ] CPU <70%
+[ ] Audio propre
+[ ] Logs: aucune erreur processing
+
+Chercher warnings:
+   grep -i "warning\|overload" fastdaw_s6_logs.txt
+
+Critere PASS:
+- 3 plugins actifs, CPU <70%
+
+Critere FAIL:
+- Crash
+- CPU >90%
+
+Noter:
+- CPU usage: ___ %
+- Plugins actifs: ___/3
+
+==============================================================================
+SECTION 3 - TESTS FX PROCESSING BACKEND
+==============================================================================
+
+TEST T103-M - COMPRESSEUR BACKEND
+----------------------------------
+Actions:
+1. Track 1: Pianoteq + Compresseur (slot FX 1)
+2. Observer logs FX Chain
+
+Verifier logs:
+[ ] Log "FXChain::addPlugin(Compressor)"
+[ ] Log "AudioProcessorGraph: Input -> Pianoteq -> Comp -> Output"
+
+3. Jouer note forte (velocity 127)
+4. Observer VU meter backend logs
+
+Verifier:
+[ ] Log "VU meter: Peak = ___ dB" (avant comp)
+[ ] Ajouter compressor
+[ ] Log "VU meter: Peak = ___ dB" (apres comp, reduit)
+
+Chercher logs processing:
+   grep -i "compressor\|compression" fastdaw_s6_logs.txt
+
+Critere PASS:
+- Compresseur charge, niveau audio reduit
+
+Critere FAIL:
+- Aucun changement niveau
+
+Noter:
+- Peak avant comp: ___ dB
+- Peak apres comp: ___ dB
+
+
+TEST T104-M - LIMITEUR BACKEND
+-------------------------------
+Actions:
+1. Track 1: Pianoteq + Limiteur (ceiling -0.1dBFS)
+2. Observer logs
+
+Verifier logs:
+[ ] Log "Limiter ceiling: -0.1dBFS"
+[ ] Log "FXChain: ... -> Limiter -> Output"
+
+3. Jouer notes fortissimo
+4. Observer Peak meter logs
+
+Verifier:
+[ ] Log "Peak meter: ___ dB" (jamais >-0.1dBFS)
+
+Chercher clipping:
+   grep -i "clip\|overload" fastdaw_s6_logs.txt
+
+Critere PASS:
+- Peak <=-0.1dBFS toujours
+
+Critere FAIL:
+- Peak >0dBFS (clipping)
+
+Noter:
+- Peak max observe: ___ dB
+- Clipping detecte: OUI/NON
+
+==============================================================================
+SECTION 4 - TESTS CONTROLES BACKEND
+==============================================================================
+
+TEST T106-M - MUTE BACKEND
+---------------------------
+Actions:
+1. Track 1: Pianoteq jouant note
+2. Cliquer Mute
+3. Observer logs
+
+Verifier logs:
+[ ] Log "Track::setMute(true)"
+[ ] Log "Track::isAudible() = false"
+[ ] Log "VU meter: -inf dB"
+
+Toggle Mute OFF:
+[ ] Log "Track::setMute(false)"
+[ ] Log "VU meter: ___ dB" (signal revient)
+
+Chercher artefacts:
+   grep -i "click\|pop\|glitch" fastdaw_s6_logs.txt
+
+Critere PASS:
+- Silence immediat, logs coherents
+
+Critere FAIL:
+- Delai >50ms
+- Click/pop logs
+
+Noter:
+- Mute backend fonctionne: OUI/NON
+
+
+TEST T107-M - SOLO BACKEND
+---------------------------
+Actions:
+1. Creer 3 tracks jouant audio
+2. Solo Track 3
+3. Observer logs
+
+Verifier logs:
+[ ] Log "Mixer::updateSoloMuteLogic()"
+[ ] Log "Track 0: isAudible = false"
+[ ] Log "Track 1: isAudible = false"
+[ ] Log "Track 2: isAudible = true"
+
+Desolo:
+[ ] Log "Track 0,1,2: isAudible = true"
+
+Critere PASS:
+- Solo logic correcte
+
+Critere FAIL:
+- Toutes tracks restent audibles
+
+Noter:
+- Solo backend OK: OUI/NON
+
+
+TEST T108-M - ARMED BACKEND
+----------------------------
+Actions:
+1. Track 4: Armed ON
+2. Observer logs
+
+Verifier logs:
+[ ] Log "Track::setArmed(true)"
+[ ] Log "Track 3: armed = true"
+
+3. Envoyer MIDI (clavier)
+4. Observer logs routing
+
+Verifier:
+[ ] Log "MIDI routed to armed track 3"
+[ ] Log "VU meter Track 3: ___ dB" (reagit)
+
+Desarmer:
+[ ] Log "Track::setArmed(false)"
+
+Critere PASS:
+- Armed recoit MIDI
+
+Critere FAIL:
+- MIDI non recu
+
+Noter:
+- Armed backend OK: OUI/NON
+
+==============================================================================
+SECTION 5 - TESTS MIDI ROUTING BACKEND
+==============================================================================
+
+TEST T109-M - MIDI ROUTING SELECTED BACKEND
+--------------------------------------------
+Actions:
+1. Mode MIDI: SELECTED
+2. Selectionner Track 2
+3. Observer logs
+
+Verifier logs:
+[ ] Log "MIDIRouter::setMode(SELECTED)"
+[ ] Log "Mixer::setSelectedTrack(1)"
+
+4. Jouer note MIDI
+5. Observer logs routing
+
+Verifier:
+[ ] Log "MIDI routed to track 1" (selected)
+[ ] Pas de log "MIDI routed to track 0,2"
+
+Changer selection Track 1:
+[ ] Log "MIDI routed to track 0"
+
+Critere PASS:
+- MIDI suit selection
+
+Critere FAIL:
+- MIDI va a toutes tracks
+
+Noter:
+- Routing SELECTED OK: OUI/NON
+
+
+TEST T110-M - MIDI ROUTING ARMED BACKEND
+-----------------------------------------
+Actions:
+1. Mode MIDI: ARMED
+2. Armer Track 1 et Track 3
+
+Verifier logs:
+[ ] Log "MIDIRouter::setMode(ARMED)"
+[ ] Log "Track 0: armed = true"
+[ ] Log "Track 2: armed = true"
+
+3. Jouer note MIDI
+
+Verifier logs:
+[ ] Log "MIDI routed to track 0"
+[ ] Log "MIDI routed to track 2"
+[ ] Pas de log "MIDI routed to track 1" (pas armee)
+
+Desarmer Track 1:
+[ ] Log "MIDI routed to track 2" (uniquement)
+
+Critere PASS:
+- MIDI va uniquement aux armees
+
+Critere FAIL:
+- MIDI va a tracks non-armees
+
+Noter:
+- Routing ARMED OK: OUI/NON
+
+
+TEST T111-M - MIDI CHANNEL MAP BACKEND
+---------------------------------------
+Actions:
+1. Mode MIDI: CHANNEL_MAP
+2. Track 1: MIDI filter Ch1
+3. Track 2: MIDI filter Ch2
+4. Track 3: MIDI filter All
+
+Verifier logs:
+[ ] Log "MIDIRouter::setMode(CHANNEL_MAP)"
+[ ] Log "Track 0: MIDI channel filter = 1"
+[ ] Log "Track 1: MIDI channel filter = 2"
+[ ] Log "Track 2: MIDI channel filter = 0 (All)"
+
+5. Envoyer MIDI Ch1 (note C4)
+
+Verifier logs:
+[ ] Log "MIDI Ch1 routed to track 0"
+[ ] Log "MIDI Ch1 routed to track 2 (All)"
+[ ] Pas de log "MIDI Ch1 routed to track 1"
+
+6. Envoyer MIDI Ch2 (note E4)
+
+Verifier logs:
+[ ] Log "MIDI Ch2 routed to track 1"
+[ ] Log "MIDI Ch2 routed to track 2 (All)"
+
+Critere PASS:
+- Channel filtering correct
+
+Critere FAIL:
+- Mauvais routage
+
+Noter:
+- Channel Map OK: OUI/NON
+
+==============================================================================
+SECTION 6 - TESTS METERING BACKEND
+==============================================================================
+
+TEST T112-M - VU METERS PISTES BACKEND
+---------------------------------------
+Actions:
+1. Track 1: jouer signal test -12dBFS
+2. Observer logs VU meter
+
+Verifier logs:
+[ ] Log "Track 0 RMS: ~-12dB" (tolerance ±1dB)
+[ ] Log "Track 0 Peak: ~-12dB"
+[ ] Peak >= RMS
+
+3. Creer 3 tracks avec signaux differents
+4. Observer logs independance
+
+Verifier:
+[ ] Track 0: RMS = -12dB
+[ ] Track 1: RMS = -6dB
+[ ] Track 2: RMS = -18dB
+[ ] Valeurs differentes (independantes)
+
+Critere PASS:
+- Valeurs coherentes dBFS
+
+Critere FAIL:
+- Valeurs incorrectes
+- Meters identiques
+
+Noter:
+- Meters coherents: OUI/NON
+
+
+TEST T113-M - MASTER METER BACKEND
+-----------------------------------
+Actions:
+1. Track 1: -12dBFS
+2. Track 2: -12dBFS
+3. Observer Master meter logs
+
+Verifier logs:
+[ ] Log "Master RMS: ___ dB" (>-12dB, somme)
+[ ] Log "Master Peak: ___ dB"
+
+Mute toutes tracks:
+[ ] Log "Master RMS: -inf dB"
+[ ] Log "Master Peak: -inf dB"
+
+Critere PASS:
+- Master reflecte somme
+
+Critere FAIL:
+- Master freeze
+
+Noter:
+- Master meter OK: OUI/NON
+
+==============================================================================
+CHECKLIST FINALE BACKEND
+==============================================================================
+
+Tests unitaires:
+[ ] T100 - Chargement 6 pistes
+[ ] T103 - Compresseur
+[ ] T104 - Limiteur
+[ ] T106 - Mute
+[ ] T107 - Solo
+[ ] T108 - Armed
+[ ] T109 - MIDI SELECTED
+[ ] T110 - MIDI ARMED
+[ ] T111 - MIDI Channel Map
+[ ] T112 - VU meters pistes
+[ ] T113 - Master meter
+
+Tests backend manuels:
+[ ] T100-M - Chargement backend
+[ ] T101-M - Latence Pianoteq
+[ ] T102-M - Multiple plugins
+[ ] T103-M - Compresseur backend
+[ ] T104-M - Limiteur backend
+[ ] T106-M - Mute backend
+[ ] T107-M - Solo backend
+[ ] T108-M - Armed backend
+[ ] T109-M - MIDI SELECTED backend
+[ ] T110-M - MIDI ARMED backend
+[ ] T111-M - MIDI Channel Map backend
+[ ] T112-M - VU meters backend
+[ ] T113-M - Master meter backend
+
+Resume:
+- Tests PASS: ___/24
+- Tests FAIL: ___/24
+
+Fichiers logs:
+- fastdaw_s6_logs.txt
+
+Analyser logs finale:
+   grep -c "ERROR" fastdaw_s6_logs.txt
+   grep -c "WARNING" fastdaw_s6_logs.txt
+   grep -i "crash\|assert" fastdaw_s6_logs.txt
+
+Remplir S6_REPORT.md section Backend.
+
+==============================================================================
+FIN PROCEDURES BACKEND TESTS SPRINT 6
+==============================================================================

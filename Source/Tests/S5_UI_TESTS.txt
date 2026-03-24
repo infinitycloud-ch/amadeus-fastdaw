@@ -1,0 +1,687 @@
+==============================================================================
+FASTDAW - SPRINT 5 QA
+PROCÉDURES TESTS UI (FX CHAIN + MIXER + SCANNER)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Durée estimée: ~35 minutes
+
+==============================================================================
+PRÉPARATION
+==============================================================================
+
+1. Lancer FastDAW Release (meilleures performances):
+   ./build_release/fastdaw
+
+2. Outils requis:
+   - FastDAW lancé
+   - Quelques plugins AU/VST3 installés
+   - Souris fonctionnelle
+   - Clavier (raccourcis)
+
+3. Résolution écran recommandée: ≥1920x1080
+
+==============================================================================
+SECTION 1 - TESTS UI FX CHAIN
+==============================================================================
+
+TEST T50-UI - FX SLOTS VISIBLES
+--------------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 2 min
+
+Procédure:
+1. Observer Track UI
+2. Localiser FX rack (4 slots inline)
+
+Vérifier:
+☐ 4 slots FX visibles verticalement
+☐ Chaque slot affiche "+" (empty) ou nom plugin
+☐ Slots numérotés/identifiables (1-2-3-4)
+☐ Layout compact (pas de scroll nécessaire)
+
+CRITÈRE PASS:
+- 4 slots clairs, visibles, clickables
+
+CRITÈRE FAIL:
+- <4 slots visibles
+- Slots non-clickables
+
+
+TEST T51-UI - CHARGER PLUGIN VIA UI
+------------------------------------
+Priorité: P0
+Type: Fonctionnel
+Durée: 3 min
+
+Procédure:
+1. Cliquer slot FX vide (slot 1)
+2. Observer menu/dialogue plugin selector
+3. Choisir plugin AU (ex: AUDelay)
+4. Confirmer sélection
+
+Vérifier:
+☐ Menu plugins s'ouvre
+☐ Plugins AU listés (au moins 1)
+☐ Sélection fonctionne
+☐ Slot 1 affiche nom plugin après chargement
+☐ Temps chargement <3 sec
+
+Répéter avec VST3:
+1. Slot 2: charger plugin VST3
+2. Vérifier nom affiché
+
+CRITÈRE PASS:
+- Plugin chargé, nom affiché correctement
+
+CRITÈRE FAIL:
+- Menu ne s'ouvre pas
+- Plugin ne charge pas
+- Timeout >5 sec
+
+
+TEST T52-UI - OUVRIR FENÊTRE PLUGIN
+------------------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 2 min
+
+Procédure:
+1. Charger plugin (slot 1)
+2. Cliquer sur nom plugin dans slot
+3. Observer fenêtre plugin (UI native plugin)
+
+Vérifier:
+☐ Fenêtre plugin s'ouvre
+☐ UI plugin visible (knobs, sliders, etc.)
+☐ Fenêtre draggable
+☐ Fenêtre resizable (si plugin le supporte)
+
+Fermer et rouvrir:
+1. Fermer fenêtre plugin (X)
+2. Re-cliquer nom plugin
+3. Fenêtre se rouvre
+
+CRITÈRE PASS:
+- Fenêtre plugin fonctionne
+
+CRITÈRE FAIL:
+- Fenêtre ne s'ouvre pas
+- Fenêtre freeze
+
+
+TEST T53-UI - BYPASS FX VIA UI
+-------------------------------
+Priorité: P0
+Type: Fonctionnel
+Durée: 2 min
+
+Procédure:
+1. Charger plugin
+2. Localiser bouton Bypass (icône ou toggle sur slot)
+3. Cliquer Bypass ON
+
+Vérifier:
+☐ Bouton change état visuel (grisé, ou icône change)
+☐ Plugin slot indique bypass (ex: texte "Bypassed")
+☐ Audio passthrough (si signal joue)
+
+Toggle OFF:
+1. Re-cliquer Bypass
+2. Vérifier retour état normal
+
+CRITÈRE PASS:
+- Bypass toggle fonctionne, état visuel clair
+
+CRITÈRE FAIL:
+- Pas de feedback visuel
+
+
+TEST T54-UI - SUPPRIMER PLUGIN VIA UI
+--------------------------------------
+Priorité: P0
+Type: Fonctionnel
+Durée: 2 min
+
+Procédure:
+1. Charger plugin slot 1
+2. Clic droit sur slot (ou bouton X)
+3. Sélectionner "Remove" / "Delete"
+
+Vérifier:
+☐ Plugin supprimé du slot
+☐ Slot redevient vide (affiche "+")
+☐ Pas de crash
+
+Supprimer avec fenêtre ouverte:
+1. Charger plugin + ouvrir fenêtre UI
+2. Supprimer plugin via slot
+3. Vérifier fenêtre se ferme automatiquement
+
+CRITÈRE PASS:
+- Suppression fonctionne, UI cohérente
+
+CRITÈRE FAIL:
+- Crash
+- Fenêtre plugin reste ouverte après suppression
+
+
+TEST T55-UI - ORDRE FX DRAG & DROP (optionnel)
+-----------------------------------------------
+Priorité: P1 (si fonctionnalité implémentée)
+Type: UI/UX
+Durée: 3 min
+
+Procédure:
+1. Charger 3 plugins: EQ (slot 1), Comp (slot 2), Reverb (slot 3)
+2. Drag Reverb (slot 3) → slot 1
+3. Observer réordonnancement
+
+Vérifier:
+☐ Ordre devient: Reverb, EQ, Comp
+☐ Drag visuel smooth
+☐ Drop zone highlighted
+
+Si fonctionnalité absente:
+⚠️ SKIP ce test (noter dans rapport)
+
+CRITÈRE PASS:
+- Réordonnancement fonctionne
+
+==============================================================================
+SECTION 2 - TESTS UI MIXER
+==============================================================================
+
+TEST T60-UI - PAN KNOB
+-----------------------
+Priorité: P0
+Type: UI/UX
+Durée: 2 min
+
+Procédure:
+1. Localiser Pan knob (track UI)
+2. Drag knob vers gauche (full left)
+3. Observer valeur/indicateur
+
+Vérifier:
+☐ Knob tourne smoothly
+☐ Valeur affichée: "L" ou "-1.0" ou "100% L"
+☐ Indicateur visuel (ligne, dot) à gauche
+
+Drag vers droite (full right):
+☐ Valeur affichée: "R" ou "+1.0" ou "100% R"
+
+Center:
+☐ Valeur: "C" ou "0.0" ou "Center"
+
+CRITÈRE PASS:
+- Pan knob réactif, valeurs claires
+
+CRITÈRE FAIL:
+- Knob laggy
+- Valeurs incorrectes
+
+
+TEST T61-UI - BOUTONS SOLO/MUTE
+--------------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 2 min
+
+Procédure:
+1. Cliquer bouton M (Mute)
+2. Observer état visuel
+
+Vérifier:
+☐ Bouton M allumé/highlighted
+☐ Track visually mutée (grisée ou indicateur)
+
+Cliquer bouton S (Solo):
+☐ Bouton S allumé
+☐ Autres tracks grisées (si multi-tracks)
+
+Désactiver:
+☐ Re-cliquer M/S désactive
+
+CRITÈRE PASS:
+- Boutons togglent, feedback visuel clair
+
+CRITÈRE FAIL:
+- Pas de feedback visuel
+
+
+TEST T62-UI - BOUTON ARM
+-------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 1 min
+
+Procédure:
+1. Localiser bouton A (Arm) ou R (Record)
+2. Cliquer pour activer
+
+Vérifier:
+☐ Bouton change état (ex: rouge allumé)
+☐ Track marquée "armed"
+
+Désactiver:
+☐ Bouton redevient normal
+
+CRITÈRE PASS:
+- Arm toggle fonctionne
+
+CRITÈRE FAIL:
+- Pas de feedback visuel
+
+
+TEST T63-UI - VU METERS RÉACTIVITÉ
+-----------------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 3 min
+
+Procédure:
+1. Jouer audio sur track
+2. Observer VU meters (Peak + RMS)
+
+Vérifier Peak:
+☐ Meter réagit instantanément (<16ms visuel)
+☐ Affiche max amplitude
+☐ Pas de lag visible
+
+Vérifier RMS:
+☐ Meter réagit plus lentement (smoothed)
+☐ Décroissance progressive quand audio s'arrête
+☐ RMS ≤ Peak toujours
+
+Arrêter audio:
+☐ Meters reviennent à minimum (-inf dB)
+
+CRITÈRE PASS:
+- Peak instantané, RMS smoothed
+
+CRITÈRE FAIL:
+- Meters frozen
+- RMS > Peak
+
+
+TEST T64-UI - VU METERS VALEURS AFFICHÉES
+------------------------------------------
+Priorité: P1
+Type: UI/UX
+Durée: 2 min
+
+Procédure:
+1. Jouer audio -12dBFS test tone
+2. Observer valeur numérique VU (si affichée)
+
+Vérifier:
+☐ Valeur ≈ -12dB (tolérance ±1dB)
+☐ Unité "dB" ou "dBFS" affichée
+
+Signal silence:
+☐ Valeur: -inf dB ou minimum meter
+
+Signal 0dBFS:
+☐ Valeur: 0dB
+☐ Meter au maximum
+
+CRITÈRE PASS:
+- Valeurs cohérentes dBFS
+
+CRITÈRE FAIL:
+- Valeurs en linéaire 0.0-1.0 (incorrect)
+
+==============================================================================
+SECTION 3 - TESTS UI SCANNER
+==============================================================================
+
+TEST T70-UI - OUVRIR PLUGIN SCANNER
+------------------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 1 min
+
+Procédure:
+1. Menu: Preferences → Plugins (ou équivalent)
+2. Localiser bouton "Scan Plugins"
+
+Vérifier:
+☐ Fenêtre Scanner s'ouvre
+☐ Boutons "Scan AU", "Scan VST3" visibles
+☐ Liste plugins visible (vide au départ)
+
+CRITÈRE PASS:
+- Scanner UI accessible
+
+CRITÈRE FAIL:
+- Menu absent
+- Fenêtre ne s'ouvre pas
+
+
+TEST T71-UI - SCAN PLUGINS PROGRESS
+------------------------------------
+Priorité: P0
+Type: Fonctionnel
+Durée: 5 min (dépend nombre plugins)
+
+Procédure:
+1. Cliquer "Scan AU"
+2. Observer progress bar / spinner
+
+Vérifier:
+☐ Progress bar avance
+☐ Texte "Scanning..." affiché
+☐ Liste plugins se remplit progressivement
+☐ Pas de freeze UI (responsive)
+
+Attendre fin scan:
+☐ Progress 100%
+☐ Message "Scan complete: X plugins found"
+
+Répéter avec "Scan VST3":
+☐ Scan séparé fonctionne
+
+CRITÈRE PASS:
+- Scan fonctionne, progress visible
+
+CRITÈRE FAIL:
+- UI freeze pendant scan
+- Pas de feedback progress
+
+
+TEST T72-UI - LISTE PLUGINS AFFICHÉE
+-------------------------------------
+Priorité: P0
+Type: UI/UX
+Durée: 2 min
+
+Procédure:
+1. Après scan, observer liste plugins
+
+Vérifier:
+☐ Chaque plugin affiché avec:
+  - Nom
+  - Fabricant
+  - Format (AU/VST3)
+  - Type (Instrument/Effect)
+☐ Liste scrollable
+☐ Plugins triés (par nom ou fabricant)
+
+Chercher plugin spécifique:
+1. Utiliser champ Search (si disponible)
+2. Taper nom plugin (ex: "Reverb")
+3. Vérifier filtrage fonctionne
+
+CRITÈRE PASS:
+- Liste claire, complète, recherchable
+
+CRITÈRE FAIL:
+- Infos manquantes
+- Liste non-scrollable
+
+
+TEST T73-UI - CACHE SAVE/LOAD
+------------------------------
+Priorité: P1
+Type: Fonctionnel
+Durée: 3 min
+
+Procédure:
+1. Scanner plugins AU
+2. Fermer FastDAW
+3. Relancer FastDAW
+4. Ouvrir Scanner UI
+
+Vérifier:
+☐ Plugins toujours listés (pas de re-scan)
+☐ Message "Loaded X plugins from cache"
+☐ Lancement FastDAW rapide (<2 sec)
+
+Re-scan forcé:
+1. Bouton "Rescan All"
+2. Vérifier scan re-exécute
+
+CRITÈRE PASS:
+- Cache fonctionne, gain temps visible
+
+CRITÈRE FAIL:
+- Re-scan à chaque lancement
+
+
+TEST T74-UI - PLUGIN MANQUANT GRACEFUL
+---------------------------------------
+Priorité: P1
+Type: Résilience
+Durée: 3 min
+
+Procédure:
+1. Scanner plugins
+2. Manuellement désinstaller 1 plugin (ou renommer .component)
+3. Relancer FastDAW
+4. Ouvrir Scanner UI
+
+Vérifier:
+☐ Message "Plugin unavailable: [name]"
+☐ Plugin marqué grisé/disabled dans liste
+☐ Pas de crash
+
+Tenter charger plugin manquant:
+1. Essayer ajouter plugin indisponible à FX slot
+2. Vérifier erreur "Plugin not found"
+
+CRITÈRE PASS:
+- Erreur graceful, pas de crash
+
+CRITÈRE FAIL:
+- Crash
+
+==============================================================================
+SECTION 4 - TESTS UI INTÉGRATION
+==============================================================================
+
+TEST T80-UI - FX + VOLUME UI COHÉRENCE
+---------------------------------------
+Priorité: P0
+Type: Intégration UI
+Durée: 2 min
+
+Procédure:
+1. Charger FX Gain +6dB
+2. Volume fader à 50%
+3. Jouer audio
+
+Vérifier:
+☐ FX window fonctionne
+☐ Volume fader fonctionne
+☐ VU meters affichent niveau post-FX + post-volume
+☐ UI responsive
+
+CRITÈRE PASS:
+- Tous composants fonctionnent ensemble
+
+
+TEST T81-UI - MULTI-TRACK + FX UI
+----------------------------------
+Priorité: P0
+Type: Intégration UI
+Durée: 3 min
+
+Procédure:
+1. Créer 2 tracks
+2. Track 1: charger Reverb
+3. Track 2: charger Delay
+4. Ouvrir les 2 fenêtres plugins
+
+Vérifier:
+☐ 2 fenêtres plugins indépendantes
+☐ Éditer Reverb n'affecte pas Delay
+☐ Pas de confusion UI
+
+CRITÈRE PASS:
+- Fenêtres plugins indépendantes
+
+
+TEST T82-UI - SOLO + FX UI FEEDBACK
+------------------------------------
+Priorité: P0
+Type: Intégration UI
+Durée: 2 min
+
+Procédure:
+1. Track 1: FX + Solo ON
+2. Track 2: FX (pas de solo)
+
+Vérifier:
+☐ Track 1 normale (couleur/brightness)
+☐ Track 2 grisée/dimmed (mutée par solo)
+☐ FX window Track 1 reste interactive
+☐ FX window Track 2 peut être grisée (optionnel)
+
+CRITÈRE PASS:
+- Feedback visuel Solo clair
+
+
+TEST T83-UI - VU METERS POST-FX VISUEL
+---------------------------------------
+Priorité: P0
+Type: Intégration UI
+Durée: 2 min
+
+Procédure:
+1. Charger FX Gain +6dB
+2. Signal test -12dBFS
+3. Observer VU meters
+
+Vérifier:
+☐ VU affiche ≈-6dBFS (post-FX)
+
+Bypass FX:
+☐ VU retourne à -12dBFS (signal original)
+
+CRITÈRE PASS:
+- VU mesure bien post-FX (observable visuellement)
+
+CRITÈRE FAIL:
+- VU ne change pas avec bypass
+
+==============================================================================
+SECTION 5 - TESTS UI ROBUSTESSE
+==============================================================================
+
+TEST T90-UI - OUVERTURE MULTIPLE FX WINDOWS
+--------------------------------------------
+Priorité: P1
+Type: Stress UI
+Durée: 2 min
+
+Procédure:
+1. Charger 4 plugins (1 par slot)
+2. Ouvrir les 4 fenêtres plugins simultanément
+
+Vérifier:
+☐ 4 fenêtres indépendantes
+☐ UI FastDAW reste responsive
+☐ Éditer chaque plugin fonctionne
+
+Fermer toutes rapidement:
+☐ Pas de crash
+
+CRITÈRE FAIL:
+- UI freeze
+- Crash
+
+
+TEST T91-UI - RESIZE WINDOW
+----------------------------
+Priorité: P1
+Type: UI/UX
+Durée: 1 min
+
+Procédure:
+1. Resize fenêtre FastDAW (plus petit)
+2. Observer Track UI
+
+Vérifier:
+☐ FX slots restent visibles
+☐ VU meters restent visibles
+☐ Pas de composants cachés
+
+Resize très petit (800x600):
+☐ Scroll bars apparaissent (acceptable)
+☐ Pas de crash
+
+CRITÈRE FAIL:
+- Composants disparaissent sans scroll
+
+
+TEST T92-UI - RAPIDITÉ CLICS
+-----------------------------
+Priorité: P1
+Type: Stress UI
+Durée: 1 min
+
+Procédure:
+1. Cliquer boutons rapidement 20 fois:
+   - Toggle Mute
+   - Toggle Solo
+   - Toggle Bypass FX
+
+Vérifier:
+☐ UI reste responsive
+☐ États cohérents (pas de désync)
+☐ Pas de crash
+
+CRITÈRE FAIL:
+- UI freeze
+- États incohérents
+
+==============================================================================
+CHECKLIST FINALE UI
+==============================================================================
+
+Tests UI FX Chain:
+☐ T50-UI - FX slots visibles
+☐ T51-UI - Charger plugin
+☐ T52-UI - Ouvrir fenêtre plugin
+☐ T53-UI - Bypass FX
+☐ T54-UI - Supprimer plugin
+☐ T55-UI - Drag & drop ordre (optionnel)
+
+Tests UI Mixer:
+☐ T60-UI - Pan knob
+☐ T61-UI - Solo/Mute boutons
+☐ T62-UI - Arm bouton
+☐ T63-UI - VU meters réactivité
+☐ T64-UI - VU meters valeurs
+
+Tests UI Scanner:
+☐ T70-UI - Ouvrir scanner
+☐ T71-UI - Scan progress
+☐ T72-UI - Liste plugins
+☐ T73-UI - Cache save/load
+☐ T74-UI - Plugin manquant
+
+Tests UI Intégration:
+☐ T80-UI - FX + Volume cohérence
+☐ T81-UI - Multi-track + FX
+☐ T82-UI - Solo + FX feedback
+☐ T83-UI - VU post-FX visuel
+
+Tests UI Robustesse:
+☐ T90-UI - Multiple FX windows
+☐ T91-UI - Resize window
+☐ T92-UI - Rapidité clics
+
+Résumé:
+- Tests PASS: ___/23
+- Tests FAIL: ___/23
+- Tests SKIP: ___/23
+
+Remplir S5_REPORT.md section UI avec résultats.
+
+==============================================================================
+FIN PROCÉDURES UI TESTS SPRINT 5
+==============================================================================

@@ -1,0 +1,644 @@
+==============================================================================
+FASTDAW - SPRINT 9 QA
+PLAN DE TESTS - PIANO ROLL MVP (PARTITION A4 + CHEF D'ORCHESTRE)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Sprint: 9
+Projet: /Users/studio_m3/moulinsart/projects/fastdaw
+
+==============================================================================
+OBJECTIFS QA SPRINT 9
+==============================================================================
+
+Valider le Piano Roll MVP (Partition A4 + chef d'orchestre):
+
+1. VALIDITE VISUELLE ET FONCTIONNELLE
+   - Affichage notes correct
+   - Creation/modification notes fonctionne
+   - Playhead visible et synchronise
+
+2. SYNCHRONISATION AVEC AUDIO
+   - Notes jouees au bon moment
+   - Pas de drift temporel
+   - Coherence avec tempo global
+
+3. ROBUSTESSE LIVE PLAY ET RECORD
+   - Enregistrement notes sans perte
+   - Chevauchement notes gere
+   - Effacement piste fonctionne
+
+4. PERFORMANCE
+   - Framerate fluide (estimation fps)
+   - Pas de freeze notable
+   - Nombreuses notes supportees
+
+==============================================================================
+MODULES A TESTER
+==============================================================================
+
+BACKEND (DUPONT1):
+- MidiTimeline.h/.cpp
+  - Enregistrement notes (noteOn/noteOff)
+  - Chevauchement notes
+  - clearTrack() et clearAll()
+  - Conversion temporelle en beats
+  - Robustesse nombreuses notes multi-pistes
+
+UI (DUPONT2):
+- PianoRollComponent.h/.cpp
+  - Affichage base
+  - Live play (notes apparaissent)
+  - Multi-pistes (4 max)
+  - Themes (Dark, A4)
+  - Performance/framerate
+
+==============================================================================
+SECTION 1 - TESTS BACKEND (MidiTimeline)
+==============================================================================
+
+T160 - ENREGISTREMENT NOTES noteOn/noteOff
+-------------------------------------------
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+Objectif:
+Verifier que MidiTimeline enregistre correctement notes MIDI.
+
+Procedure:
+1. Creer MidiTimeline
+2. Envoyer noteOn (C4, velocity 100)
+3. Attendre 500ms
+4. Envoyer noteOff (C4)
+5. Verifier note enregistree
+
+Verification:
+- Note presente dans timeline
+- Pitch = C4 (60)
+- Velocity = 100
+- Duree ~500ms
+- Start/end times corrects
+
+Critere PASS:
+- Note enregistree avec parametres corrects
+
+Critere FAIL:
+- Note absente ou parametres incorrects
+
+
+T161 - CHEVAUCHEMENT NOTES
+---------------------------
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+Objectif:
+Verifier gestion notes simultanees ou chevauchees.
+
+Procedure:
+1. Envoyer noteOn C4
+2. Avant noteOff C4, envoyer noteOn E4
+3. Envoyer noteOff C4
+4. Envoyer noteOff E4
+5. Verifier 2 notes distinctes
+
+Verification:
+- 2 notes enregistrees
+- C4 et E4 separees
+- Durees correctes
+- Pas de fusion notes
+
+Critere PASS:
+- Notes distinctes correctement enregistrees
+
+Critere FAIL:
+- Notes fusionnees ou perdues
+
+
+T162 - EFFACEMENT PISTE (clearTrack)
+-------------------------------------
+Priorite: P0
+Type: Backend
+Duree: 2 min
+
+Objectif:
+Verifier clearTrack() efface uniquement piste concernee.
+
+Procedure:
+1. Track 0: enregistrer 5 notes
+2. Track 1: enregistrer 3 notes
+3. clearTrack(0)
+4. Verifier Track 0 vide, Track 1 intacte
+
+Verification:
+- Track 0: 0 note
+- Track 1: 3 notes intactes
+- Pas d'effet sur autres pistes
+
+Critere PASS:
+- clearTrack() selective fonctionne
+
+Critere FAIL:
+- Efface toutes pistes ou echoue
+
+
+T163 - EFFACEMENT GLOBAL (clearAll)
+------------------------------------
+Priorite: P0
+Type: Backend
+Duree: 2 min
+
+Objectif:
+Verifier clearAll() efface toutes pistes.
+
+Procedure:
+1. Track 0, 1, 2, 3: enregistrer notes
+2. clearAll()
+3. Verifier toutes pistes vides
+
+Verification:
+- Track 0-3: 0 note
+- Timeline completement vide
+
+Critere PASS:
+- clearAll() efface tout
+
+Critere FAIL:
+- Notes restantes
+
+
+T164 - ROBUSTESSE NOMBREUSES NOTES
+-----------------------------------
+Priorite: P0
+Type: Robustesse
+Duree: 5 min
+
+Objectif:
+Verifier comportement avec nombreuses notes multi-pistes.
+
+Procedure:
+1. Track 0: enregistrer 100 notes
+2. Track 1: enregistrer 150 notes
+3. Track 2: enregistrer 200 notes
+4. Track 3: enregistrer 100 notes
+Total: 550 notes
+
+Verification:
+- Toutes notes enregistrees
+- Pas de perte memoire
+- Pas de crash
+- Temps acces raisonnable (<100ms)
+
+Critere PASS:
+- 550 notes gerees sans probleme
+
+Critere FAIL:
+- Crash ou perte notes
+
+
+T165 - CONVERSION TEMPORELLE (beats)
+-------------------------------------
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+Objectif:
+Verifier conversion temps → beats coherente.
+
+Procedure:
+1. Tempo: 120 BPM
+2. Enregistrer note a t=0ms
+3. Enregistrer note a t=500ms (1 beat a 120 BPM)
+4. Verifier positions beats
+
+Verification:
+- Note 1: beat 0.0
+- Note 2: beat 1.0 (tolerance ±0.05)
+- Coherence temporelle
+
+Critere PASS:
+- Conversion beats correcte
+
+Critere FAIL:
+- Positions beats incorrectes
+
+
+T166 - COMPILATION ET TESTS UNITAIRES
+--------------------------------------
+Priorite: P0
+Type: Build
+Duree: 3 min
+
+Objectif:
+Verifier build propre et tests unitaires DUPONT1 PASS.
+
+Procedure:
+1. Build Debug:
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Lancer tests unitaires:
+   ./build_debug/fastdaw_tests "[miditimeline]"
+
+Verification:
+- Build: 0 erreur
+- Tests unitaires: TOUS PASS
+- Pas de regression
+
+Critere PASS:
+- Build propre + tests PASS
+
+Critere FAIL:
+- Erreur build ou test FAIL
+
+
+T167 - NON-REGRESSION EXPORT WAV
+---------------------------------
+Priorite: P0
+Type: Non-regression
+Duree: 2 min
+
+Objectif:
+Verifier export WAV toujours fonctionnel.
+
+Procedure:
+1. Enregistrer notes MIDI sur Track 0
+2. Exporter WAV
+3. Verifier fichier cree
+
+Verification:
+- Export reussit
+- Fichier WAV valide
+- Audio correct
+
+Critere PASS:
+- Export WAV fonctionne toujours
+
+Critere FAIL:
+- Export echoue ou corrompu
+
+==============================================================================
+SECTION 2 - TESTS UI (PianoRollComponent)
+==============================================================================
+
+T170 - AFFICHAGE BASE PIANO ROLL
+---------------------------------
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+Objectif:
+Verifier Piano Roll visible sans crash.
+
+Procedure:
+1. Lancer FastDAW
+2. Activer Piano Roll (menu ou bouton)
+3. Observer affichage
+
+Verification:
+- Piano Roll visible
+- Grille notes affichee
+- Touches piano (clavier) visibles
+- Pas de crash
+
+Critere PASS:
+- Piano Roll affiche correctement
+
+Critere FAIL:
+- Crash ou affichage casse
+
+
+T171 - LIVE PLAY - NOTES APPARAISSENT
+--------------------------------------
+Priorite: P0
+Type: UI + Fonctionnel
+Duree: 3 min
+
+Objectif:
+Verifier notes apparaissent dans Piano Roll en live play.
+
+Procedure:
+1. Selectionner Track 0 (piano)
+2. Jouer notes MIDI (clavier externe ou virtuel)
+3. Observer Piano Roll
+
+Verification:
+- Notes apparaissent immediatement
+- Position horizontale correcte (timeline)
+- Hauteur note correcte (pitch)
+- Longueur note correcte (duree)
+
+Critere PASS:
+- Notes visibles en temps reel
+
+Critere FAIL:
+- Notes absentes ou mal positionnees
+
+
+T172 - PROGRESSION MESURES (scroll/compteur)
+---------------------------------------------
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+Objectif:
+Verifier progression mesures visible.
+
+Procedure:
+1. Jouer audio/MIDI
+2. Observer playhead (chef d'orchestre)
+3. Observer scroll automatique
+
+Verification:
+- Playhead avance
+- Mesures visibles (1, 2, 3, 4...)
+- Scroll automatique si playhead sort viewport
+- Compteur temps visible
+
+Critere PASS:
+- Progression claire et synchronisee
+
+Critere FAIL:
+- Playhead freeze ou drift
+
+
+T173 - MULTI-PISTES (4 max)
+----------------------------
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+Objectif:
+Verifier affichage 4 pistes simultanement.
+
+Procedure:
+1. Activer Track 0 (piano - principale)
+2. Activer Track 1, 2, 3 (overlays)
+3. Jouer notes sur chaque track
+4. Observer Piano Roll
+
+Verification:
+- 4 pistes visibles
+- Piste principale distinguee visuellement
+- Overlays differencies (couleurs/opacite)
+- Pas de confusion notes
+
+Critere PASS:
+- 4 pistes affichees clairement
+
+Critere FAIL:
+- Pistes confondues ou absentes
+
+
+T174 - THEMES (Dark, A4)
+-------------------------
+Priorite: P1
+Type: UI
+Duree: 2 min
+
+Objectif:
+Verifier Piano Roll fonctionne avec 2 themes.
+
+Procedure:
+1. Theme Dark (Cyberpunk):
+   - Activer theme Dark
+   - Observer Piano Roll
+
+2. Theme A4 (Papier):
+   - Activer theme A4
+   - Observer Piano Roll
+
+Verification:
+- Theme Dark: fond sombre, notes oranges
+- Theme A4: fond blanc casse, notes noires
+- Lisibilite conservee
+- Pas de crash changement theme
+
+Critere PASS:
+- 2 themes fonctionnels
+
+Critere FAIL:
+- Theme casse affichage
+
+
+T175 - PERFORMANCE FRAMERATE
+-----------------------------
+Priorite: P0
+Type: Performance
+Duree: 5 min
+
+Objectif:
+Verifier framerate fluide meme avec nombreuses notes.
+
+Procedure:
+1. Enregistrer 200+ notes sur Track 0
+2. Jouer audio en boucle 5 minutes
+3. Observer fluidite
+
+Verification:
+- Framerate estime >30 fps (observation)
+- Pas de freeze notable (>100ms)
+- Scroll smooth
+- UI responsive
+
+Critere PASS:
+- Performance fluide 5 min
+
+Critere FAIL:
+- Freeze frequents ou lag visible
+
+
+T176 - CREATION NOTE (double-clic)
+-----------------------------------
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+Objectif:
+Verifier creation note par double-clic.
+
+Procedure:
+1. Double-cliquer dans Piano Roll (position C4, mesure 2)
+2. Observer note creee
+
+Verification:
+- Note apparait
+- Position correcte (C4, mesure 2)
+- Duree par defaut raisonnable (ex: 1 beat)
+
+Critere PASS:
+- Creation note fonctionne
+
+Critere FAIL:
+- Note non creee ou mauvaise position
+
+
+T177 - MODIFICATION NOTE (drag)
+--------------------------------
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+Objectif:
+Verifier deplacement note par drag.
+
+Procedure:
+1. Creer note C4, mesure 1
+2. Drag note vers E4, mesure 3
+3. Observer changement
+
+Verification:
+- Note se deplace
+- Nouveau pitch: E4
+- Nouvelle position: mesure 3
+- Pas de duplication note
+
+Critere PASS:
+- Drag fonctionne correctement
+
+Critere FAIL:
+- Note ne bouge pas ou se duplique
+
+
+T178 - ZOOM VERTICAL/HORIZONTAL
+--------------------------------
+Priorite: P1
+Type: UI
+Duree: 2 min
+
+Objectif:
+Verifier zoom fonctionne.
+
+Procedure:
+1. Zoom horizontal (molette ou bouton +/-)
+2. Observer timeline elargie/retrecie
+3. Zoom vertical
+4. Observer hauteur notes elargie/retrecie
+
+Verification:
+- Zoom horizontal fonctionne
+- Zoom vertical fonctionne
+- Notes restent visibles
+- Pas de crash
+
+Critere PASS:
+- Zoom fonctionnel
+
+Critere FAIL:
+- Zoom casse affichage
+
+==============================================================================
+RESUME PLAN TESTS SPRINT 9
+==============================================================================
+
+TOTAL: 19 tests (T160-T178)
+
+SECTION 1 - TESTS BACKEND (MidiTimeline): 8 tests
+- T160: Enregistrement notes noteOn/noteOff
+- T161: Chevauchement notes
+- T162: clearTrack()
+- T163: clearAll()
+- T164: Robustesse nombreuses notes (550)
+- T165: Conversion temporelle beats
+- T166: Compilation + tests unitaires
+- T167: Non-regression export WAV
+
+SECTION 2 - TESTS UI (PianoRollComponent): 11 tests
+- T170: Affichage base
+- T171: Live play notes apparaissent
+- T172: Progression mesures/playhead
+- T173: Multi-pistes (4 max)
+- T174: Themes (Dark, A4)
+- T175: Performance framerate
+- T176: Creation note (double-clic)
+- T177: Modification note (drag)
+- T178: Zoom vertical/horizontal
+
+DUREE ESTIMEE TOTALE: ~50 minutes
+
+TESTS P0 (BLOQUEURS): 16 tests
+TESTS P1 (IMPORTANTS): 3 tests
+
+==============================================================================
+CRITERES REUSSITE SPRINT 9
+==============================================================================
+
+BACKEND (MidiTimeline):
+[ ] Enregistrement notes correct (noteOn/noteOff)
+[ ] Chevauchement notes gere
+[ ] clearTrack/clearAll fonctionnent
+[ ] Robustesse 500+ notes
+[ ] Conversion beats coherente
+[ ] Build propre + tests unitaires PASS
+[ ] Pas de regression export WAV
+
+UI (PianoRollComponent):
+[ ] Piano Roll affiche sans crash
+[ ] Notes apparaissent en live play
+[ ] Playhead synchronise
+[ ] 4 pistes affichees clairement
+[ ] Themes Dark et A4 fonctionnels
+[ ] Performance fluide (>30 fps estime)
+[ ] Creation/modification notes fonctionne
+
+GLOBAL:
+[ ] Aucun crash
+[ ] Synchronisation audio correcte
+[ ] Performance acceptable (pas freeze >100ms)
+
+SPRINT 9 VALIDE SI:
+- TOUS tests P0 PASS (16/16)
+- Performance fluide 5 minutes
+- Aucun crash live play/record
+- Export WAV fonctionne toujours
+
+SPRINT 9 ECHOUE SI:
+- 1+ test P0 FAIL
+- Crash frequents
+- Performance degradee (freeze >1 sec)
+- Regression export WAV
+
+==============================================================================
+POINTS DE VIGILANCE
+==============================================================================
+
+PERFORMANCE:
+- Surveiller framerate avec 200+ notes
+- Verifier pas de fuite memoire enregistrement long
+- Observer temps reponse UI (doit rester <50ms)
+
+SYNCHRONISATION:
+- Verifier playhead sync avec audio
+- Verifier notes jouees au bon moment
+- Verifier pas de drift temporel
+
+ROBUSTESSE:
+- Tester scenarios edge: nombreuses notes, multi-pistes, zoom extreme
+- Verifier gestion memoire (pas de leak)
+- Verifier pas de crash changement theme/mode
+
+==============================================================================
+RECOMMANDATIONS SPRINTS SUIVANTS
+==============================================================================
+
+EDITION MIDI AVANCEE:
+- Selection multiple notes
+- Copier/coller notes
+- Quantization notes
+- Velocity editing
+
+EXPORT MIDI:
+- Exporter timeline MIDI vers fichier .mid
+- Import fichier MIDI externe
+
+AMELIORATIONS UX:
+- Snap to grid
+- Undo/Redo
+- Piano Roll detachable (fenetre separee)
+- Raccourcis clavier
+
+==============================================================================
+FIN PLAN TESTS SPRINT 9
+==============================================================================

@@ -1,0 +1,476 @@
+==============================================================================
+FASTDAW - SPRINT 7 QA
+PROCEDURES TESTS BACKEND (INTEGRATION 6 PISTES)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~18 minutes
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Build DEBUG (logs console necessaires):
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Lancer avec capture logs:
+   ./build_debug/fastdaw 2>&1 | tee fastdaw_s7_logs.txt
+
+3. Outils requis:
+   - Terminal (logs console)
+   - Activity Monitor (memoire)
+   - Lecteur audio (verification WAV)
+
+==============================================================================
+T127 - setTrackVolume() FONCTIONNE
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 1: via UI ou code, setVolume(0.5f)
+2. Observer logs console:
+   grep -i "setVolume" fastdaw_s7_logs.txt
+
+   [ ] Log "Track::setVolume(0.5)" present
+   [ ] Log "Track 0: volume = 0.5" present
+
+3. Verifier getVolume():
+   grep -i "getVolume" fastdaw_s7_logs.txt
+
+   [ ] Log "Track::getVolume() = 0.5" present
+
+4. Jouer audio sur Track 1
+5. Observer VU meter (logs ou UI):
+   [ ] Niveau reduit ~50% (-6dB)
+
+6. Tester valeur 0.0:
+   setVolume(0.0f)
+   [ ] Log "Track::setVolume(0.0)"
+   [ ] getVolume() = 0.0
+   [ ] Audio silence total
+
+7. Tester valeur 1.0:
+   setVolume(1.0f)
+   [ ] Log "Track::setVolume(1.0)"
+   [ ] getVolume() = 1.0
+   [ ] Audio volume max
+
+VERIFICATION:
+
+[ ] setVolume() accepte valeur [0.0, 1.0]
+[ ] getVolume() retourne valeur setVolume()
+[ ] Audio niveau affecte correctement
+[ ] Logs backend coherents
+
+CRITERE PASS:
+- setVolume/getVolume coherents
+- Audio niveau change
+
+CRITERE FAIL:
+- getVolume() != setVolume()
+- Audio niveau inchange
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setVolume/getVolume]
+```
+
+==============================================================================
+T128 - setTrackMute() ETAT CORRECT
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 1: setMute(true)
+2. Observer logs:
+   grep -i "setMute" fastdaw_s7_logs.txt
+
+   [ ] Log "Track::setMute(true)" present
+   [ ] Log "Track 0: muted = true" present
+
+3. Verifier isMuted():
+   grep -i "isMuted" fastdaw_s7_logs.txt
+
+   [ ] Log "Track::isMuted() = true" present
+
+4. Process audio block:
+   track.processBlock(buffer, 512)
+
+5. Verifier buffer output:
+   [ ] Buffer = silence (tous samples 0.0f)
+   [ ] Log "Track 0: output silenced (muted)"
+
+6. Toggle setMute(false):
+   [ ] Log "Track::setMute(false)"
+   [ ] isMuted() = false
+
+7. Process audio block:
+   [ ] Buffer contient signal audio
+   [ ] Log "Track 0: processing audio (not muted)"
+
+VERIFICATION:
+
+[ ] setMute() change etat backend
+[ ] isMuted() retourne etat correct
+[ ] Audio effectivement mutee (buffer silence)
+[ ] Toggle fonctionne
+
+CRITERE PASS:
+- Mute backend coherent
+- Audio mutee effectivement
+
+CRITERE FAIL:
+- isMuted() incorrect
+- Audio audible malgre mute=true
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setMute/isMuted]
+```
+
+==============================================================================
+T129 - setTrackSolo() ETAT CORRECT
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Creer 3 tracks (Track 0, 1, 2)
+2. Track 1: setSolo(true)
+3. Observer logs:
+   grep -i "setSolo" fastdaw_s7_logs.txt
+
+   [ ] Log "Track::setSolo(true)" present
+   [ ] Log "Track 1: solo = true" present
+
+4. Mixer: updateSoloMuteLogic()
+   grep -i "updateSoloMuteLogic\|isAudible" fastdaw_s7_logs.txt
+
+   [ ] Log "Mixer::updateSoloMuteLogic()" present
+   [ ] Log "Track 0: isAudible = false" (mutee par solo)
+   [ ] Log "Track 1: isAudible = true" (solo)
+   [ ] Log "Track 2: isAudible = false" (mutee par solo)
+
+5. Process mixer:
+   mixer.processBlock(masterBuffer, 512)
+
+6. Verifier:
+   [ ] Seule Track 1 contribue au master buffer
+   [ ] Track 0, 2 silencieuses
+
+7. Desolo Track 1: setSolo(false)
+8. Mixer: updateSoloMuteLogic()
+   [ ] Log "Track 0,1,2: isAudible = true"
+
+9. Process mixer:
+   [ ] Les 3 tracks contribuent au master buffer
+
+VERIFICATION:
+
+[ ] Solo logic backend correcte
+[ ] isAudible() correct pour toutes tracks
+[ ] Autres tracks mutees par solo
+[ ] Desolo restaure toutes tracks
+
+CRITERE PASS:
+- Solo backend correct
+- isAudible() logic correcte
+
+CRITERE FAIL:
+- isAudible() incorrect
+- Autres tracks audibles malgre solo
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setSolo/isAudible]
+```
+
+==============================================================================
+T130 - SELECTED-TRACK MIDI ROUTING
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Mode MIDI routing: SELECTED
+   midiRouter.setRoutingMode(SELECTED)
+
+   [ ] Log "MIDIRouter::setMode(SELECTED)"
+
+2. Mixer: setSelectedTrack(1) (Track 2, index 1)
+   grep -i "setSelectedTrack" fastdaw_s7_logs.txt
+
+   [ ] Log "Mixer::setSelectedTrack(1)"
+   [ ] Log "Selected track index: 1"
+
+3. Envoyer MIDI note (via clavier ou code):
+   MidiBuffer midi = createMIDINote(1, 60, 1.0f)
+
+4. Router MIDI:
+   auto routed = midiRouter.routeMIDI(midi, &mixer)
+
+5. Observer logs routing:
+   grep -i "MIDI routed" fastdaw_s7_logs.txt
+
+   [ ] Log "MIDI routed to track 1" present (index 1)
+   [ ] Pas de log "MIDI routed to track 0"
+   [ ] Pas de log "MIDI routed to track 2"
+
+6. Changer selection: setSelectedTrack(2) (Track 3, index 2)
+   [ ] Log "Mixer::setSelectedTrack(2)"
+
+7. Envoyer MIDI note:
+   [ ] Log "MIDI routed to track 2"
+   [ ] Pas de log "MIDI routed to track 0,1"
+
+8. Tester selection invalide: setSelectedTrack(-1)
+   [ ] Log "No track selected"
+   [ ] MIDI non route (aucun log "MIDI routed")
+
+VERIFICATION:
+
+[ ] MIDI va uniquement a track selectionnee
+[ ] Routing suit selection backend
+[ ] Autres tracks ne recoivent pas MIDI
+[ ] Selection invalide = pas de routing
+
+CRITERE PASS:
+- MIDI routing selected-track correct
+- Routing suit setSelectedTrack()
+
+CRITERE FAIL:
+- MIDI va a mauvaise track
+- Multiple tracks recoivent MIDI
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs MIDI routing]
+```
+
+==============================================================================
+T131 - AUCUNE FUITE MEMOIRE
+==============================================================================
+
+Priorite: P0
+Type: Robustesse
+Duree: 5 min
+
+PROCEDURE:
+
+1. Lancer FastDAW
+2. Ouvrir Activity Monitor (macOS) ou top (Linux)
+3. Localiser processus "fastdaw"
+4. Noter memoire initiale:
+
+   Temps 0 min: _____ MB
+
+5. Pendant 5 MINUTES, faire continuellement:
+   - Creer track (bouton +)
+   - Supprimer track
+   - Toggle Mute/Solo/Arm (tracks 1-6)
+   - Changer selection track
+   - Modifier volume sliders
+   - Ouvrir/fermer FX slots (si placeholder)
+
+6. Noter memoire a intervalles:
+
+   Temps 1 min: _____ MB
+   Temps 2 min: _____ MB
+   Temps 3 min: _____ MB
+   Temps 4 min: _____ MB
+   Temps 5 min: _____ MB
+
+7. Calculer delta:
+   Delta = Memoire(5min) - Memoire(0min) = _____ MB
+
+8. Observer tendance:
+   [ ] Memoire stable (plateau)
+   [ ] Memoire croissance moderee puis plateau
+   [ ] Memoire croissance lineaire continue (FUITE)
+
+9. Analyser logs memoire:
+   grep -i "memory\|leak\|allocation" fastdaw_s7_logs.txt
+
+   [ ] Aucun log "Memory leak detected"
+   [ ] Aucun warning allocation
+
+VERIFICATION:
+
+[ ] Delta <100 MB
+[ ] Tendance plateau (pas lineaire)
+[ ] Pas de log fuite memoire
+
+CRITERE PASS:
+- Delta <100 MB
+- Pas de croissance lineaire
+
+CRITERE FAIL:
+- Delta >100 MB
+- Croissance continue lineaire
+- Log "Memory leak"
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+GRAPHE MEMOIRE:
+Temps (min) | Memoire (MB)
+------------|-------------
+0           | _____
+1           | _____
+2           | _____
+3           | _____
+4           | _____
+5           | _____
+
+Delta total: _____ MB
+Tendance: [ ] Plateau / [ ] Lineaire
+
+==============================================================================
+T132 - EXPORT WAV RESTE OK
+==============================================================================
+
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: charger instrument ou importer audio
+2. Jouer audio (verifier son audible)
+3. Menu: File → Export WAV
+4. Dialog export:
+   [ ] Dialog ouvre
+   [ ] Champs: destination, sample rate, bit depth
+
+5. Configurer:
+   - Destination: /tmp/test_sprint7.wav
+   - Sample rate: 48000 Hz
+   - Bit depth: 16-bit
+
+6. Cliquer "Export"
+7. Observer logs:
+   grep -i "export\|wav" fastdaw_s7_logs.txt
+
+   [ ] Log "Exporter::exportToWAV(/tmp/test_sprint7.wav)"
+   [ ] Log "Sample rate: 48000"
+   [ ] Log "Export complete"
+   [ ] Pas d'erreur "Export failed"
+
+8. Verifier fichier existe:
+   ls -lh /tmp/test_sprint7.wav
+
+   [ ] Fichier existe
+   [ ] Taille >0 bytes (ex: ~100KB-1MB)
+
+9. Verifier format WAV:
+   file /tmp/test_sprint7.wav
+
+   [ ] Output: "RIFF (little-endian) data, WAVE audio"
+
+10. Lire fichier (lecteur audio):
+    afplay /tmp/test_sprint7.wav (macOS)
+    ou aplay /tmp/test_sprint7.wav (Linux)
+
+    [ ] Audio joue correctement
+    [ ] Son identique a lecture dans FastDAW
+
+11. Verifier header WAV:
+    hexdump -C /tmp/test_sprint7.wav | head -5
+
+    [ ] Commence par "RIFF" (52 49 46 46)
+    [ ] Contient "WAVE" (57 41 56 45)
+
+VERIFICATION:
+
+[ ] Export fonctionne sans erreur
+[ ] Fichier WAV cree
+[ ] Format WAV valide
+[ ] Audio identique lecture
+
+CRITERE PASS:
+- Export WAV fonctionne
+- Fichier valide, audio correct
+
+CRITERE FAIL:
+- Export echoue
+- Fichier corrompu
+- Audio different ou absent
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs export WAV]
+```
+
+FICHIER WAV:
+- Path: /tmp/test_sprint7.wav
+- Taille: _____ bytes
+- Format: [ ] Valide / [ ] Corrompu
+
+==============================================================================
+CHECKLIST FINALE TESTS BACKEND
+==============================================================================
+
+[ ] T127 - setTrackVolume():                PASS / FAIL
+[ ] T128 - setTrackMute():                  PASS / FAIL
+[ ] T129 - setTrackSolo():                  PASS / FAIL
+[ ] T130 - Selected-Track MIDI routing:     PASS / FAIL
+[ ] T131 - Aucune fuite memoire:            PASS / FAIL
+[ ] T132 - Export WAV reste OK:             PASS / FAIL
+
+SCORE BACKEND: ___/6 PASS
+
+CRITERES VALIDATION:
+- Tous tests PASS requis (6/6)
+- Aucune fuite memoire (delta <100MB)
+- Export WAV fonctionne toujours
+- MIDI routing correct
+
+ANALYSE LOGS FINALE:
+
+1. Compter erreurs:
+   grep -c "ERROR" fastdaw_s7_logs.txt
+   Erreurs: _____
+
+2. Compter warnings:
+   grep -c "WARNING" fastdaw_s7_logs.txt
+   Warnings: _____
+
+3. Chercher crashes:
+   grep -i "crash\|assert\|abort" fastdaw_s7_logs.txt
+   Crashes: _____
+
+NOTES FINALES:
+_______________________________________________________________________
+_______________________________________________________________________
+
+Remplir S7_REPORT.md section Backend avec resultats.
+
+==============================================================================
+FIN PROCEDURES TESTS BACKEND SPRINT 7
+==============================================================================

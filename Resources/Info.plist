@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>FastDAW</string>
+    <key>CFBundleIconFile</key>
+    <string></string>
+    <key>CFBundleIdentifier</key>
+    <string>com.fastdaw.dev.FastDAW</string>
+    <key>CFBundleName</key>
+    <string>FastDAW</string>
+    <key>CFBundleDisplayName</key>
+    <string>FastDAW</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleSignature</key>
+    <string>FDAW</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.10.0</string>
+    <key>CFBundleVersion</key>
+    <string>0.10.0</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright 2024 FastDAW</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+
+    <!-- Document Types: Associate .fdaw files with FastDAW -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>FastDAW Project</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>fdaw</string>
+            </array>
+            <key>CFBundleTypeIconFile</key>
+            <string></string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.fastdaw.project</string>
+            </array>
+        </dict>
+    </array>
+
+    <!-- UTI Declaration: Define the .fdaw file type -->
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.fastdaw.project</string>
+            <key>UTTypeDescription</key>
+            <string>FastDAW Project File</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+                <string>public.json</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>fdaw</string>
+                </array>
+                <key>public.mime-type</key>
+                <string>application/x-fastdaw-project</string>
+            </dict>
+        </dict>
+    </array>
+</dict>
+</plist>

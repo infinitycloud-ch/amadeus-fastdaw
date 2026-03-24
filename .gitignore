@@ -1,0 +1,36 @@
+# Build artifacts
+Builds/
+build/
+*.o
+*.a
+*.dylib
+*.app
+*.dSYM
+
+# JUCE (external dependency)
+JUCE/
+
+# macOS
+.DS_Store
+._*
+
+# IDE
+.idea/
+.vscode/
+*.xcuserdata/
+xcuserdata/
+
+# Archives
+Archive.zip
+
+# Environment
+.env
+
+# Agent infrastructure
+.claude/
+agent_tools/
+agent_logs/
+*.command
+
+# Misc
+*.log

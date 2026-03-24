@@ -1,0 +1,421 @@
+==============================================================================
+FASTDAW - SPRINT 8 QA
+PROCEDURES TESTS UI (6 PISTES + CONTROLES)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~25 minutes
+Projet: /Users/studio_m3/moulinsart/projects/fastdaw
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Build Release:
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_release -DCMAKE_BUILD_TYPE=Release
+   cmake --build build_release
+
+2. Lancer FastDAW:
+   ./build_release/fastdaw
+
+3. Outils requis:
+   - Souris fonctionnelle
+   - Ecran resolution >=1920x1080
+   - Source audio test (sine 440 Hz ou fichier WAV)
+   - Clavier MIDI (ou MIDI virtuel)
+
+==============================================================================
+T140 - AFFICHAGE 6 PISTES
+==============================================================================
+
+Priorite: P0
+Type: UI/UX
+Duree: 2 min
+
+PROCEDURE:
+
+1. Observer interface principale FastDAW
+2. Compter nombre de strips de piste visibles
+
+VERIFICATION AFFICHAGE:
+
+[ ] 6 strips de piste affichees
+[ ] Pistes numerotees clairement (Track 1, 2, 3, 4, 5, 6)
+[ ] Layout coherent (vertical ou horizontal)
+[ ] Aucun chevauchement visuel
+[ ] Scrolling fonctionne (si pistes hors ecran)
+
+VERIFICATION COMPOSANTS PAR PISTE:
+
+Pour chaque piste (1-6), verifier presence:
+[ ] Bouton M (Mute)
+[ ] Bouton S (Solo)
+[ ] Bouton R/A (Record/Arm)
+[ ] Volume fader (slider vertical)
+[ ] VU meter (bargraph)
+[ ] MIDI selector (dropdown haut droite)
+[ ] Nom/numero piste visible
+
+MESURES:
+
+Largeur strip piste: _____ px
+Hauteur strip piste: _____ px
+Espace entre pistes: _____ px
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T141 - SELECTION PISTE VISUELLE
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Cliquer Track 1 (rectangle strip piste)
+2. Observer feedback visuel
+
+[ ] Track 1 highlighted (rectangle orange ou couleur distinctive)
+[ ] Autres pistes (2-6) normales (gris ou couleur standard)
+
+3. Cliquer Track 2
+[ ] Track 2 highlighted
+[ ] Track 1 redevient normale (deselectionne)
+[ ] 1 seule piste highlighted
+
+4. Sequence rapide: cliquer Track 3, 4, 5, 6
+[ ] Selection change a chaque clic
+[ ] Toujours 1 seule highlighted
+
+5. Re-cliquer Track 6 (deja selectionnee)
+[ ] Track 6 reste highlighted (selection persistante)
+
+VERIFICATION SELECTION EXCLUSIVE:
+
+A chaque instant:
+[ ] 1 seul rectangle orange/highlighted
+[ ] Pas de multi-selection
+[ ] Selection claire et visible
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T142 - COMPOSANTS UI PAR PISTE
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+PROCEDURE:
+
+Pour chaque piste (1-6), verifier composants individuellement:
+
+PISTE 1:
+[ ] Bouton M visible et clickable
+[ ] Bouton S visible et clickable
+[ ] Bouton R/A visible et clickable
+[ ] Volume fader draggable
+[ ] VU meter affiche (anime si audio)
+[ ] MIDI selector clickable
+
+PISTE 2:
+[ ] Memes composants presents
+[ ] Alignement vertical correct
+
+PISTE 3:
+[ ] Memes composants presents
+
+PISTE 4:
+[ ] Memes composants presents
+
+PISTE 5:
+[ ] Memes composants presents
+
+PISTE 6:
+[ ] Memes composants presents
+
+VERIFICATION LABELS:
+
+[ ] Boutons M/S/R labellises clairement
+[ ] VU meter graduations visibles (dB)
+[ ] MIDI selector valeur affichee
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T143 - BOUTON MUTE UI FEEDBACK
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 1: cliquer bouton M (Mute)
+2. Observer changements UI:
+
+[ ] Bouton M allume (rouge ou highlight)
+[ ] Track 1 grisee/dimmed visuellement
+[ ] VU meter Track 1 inactif ou -inf dB
+
+3. Re-cliquer bouton M (unmute)
+[ ] Bouton M eteint
+[ ] Track 1 couleur normale
+[ ] VU meter Track 1 reactif
+
+4. Tester sur Track 3:
+   Cliquer M
+[ ] Bouton M Track 3 allume
+[ ] Track 3 grisee
+[ ] Track 1 reste normale (independante)
+
+VERIFICATION FEEDBACK:
+
+[ ] Changement visuel immediat (<100ms)
+[ ] Etat bouton clair (ON/OFF)
+[ ] Track visuellement differente quand mute
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T144 - BOUTON SOLO UI FEEDBACK
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 2: cliquer bouton S (Solo)
+2. Observer changements UI:
+
+[ ] Bouton S Track 2 allume
+[ ] Track 1, 3, 4, 5, 6 grisees (mutees par solo)
+[ ] Track 2 normale/highlighted
+
+3. Desolo Track 2 (re-cliquer S)
+[ ] Bouton S eteint
+[ ] Toutes tracks couleur normale
+
+4. Multi-solo: Solo Track 2 + Track 5
+[ ] Boutons S Track 2 et 5 allumes
+[ ] Track 1, 3, 4, 6 grisees
+[ ] Track 2 et 5 normales
+
+VERIFICATION FEEDBACK:
+
+[ ] Solo UI immediat
+[ ] Autres pistes dimmed clairement
+[ ] Multi-solo supporte
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T145 - VOLUME FADER UI
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 1: drag volume fader a ~50%
+2. Observer UI:
+
+[ ] Fader position change visuellement
+[ ] Valeur numerique affichee (50%, -6dB, ou 0.5)
+[ ] Valeur update pendant drag (temps reel)
+
+3. Drag fader a 0% (bas)
+[ ] Fader tout en bas
+[ ] Valeur: 0% ou -inf dB
+
+4. Drag fader a 100% (haut)
+[ ] Fader tout en haut
+[ ] Valeur: 100% ou 0dB
+
+5. Tester sur Track 4:
+   Drag a 75%
+[ ] Fader Track 4 independant de Track 1
+[ ] Valeur ~75%
+
+VERIFICATION PRECISION:
+
+[ ] Fader smooth (pas de saut)
+[ ] Valeur correspondante position
+[ ] Range [0%, 100%] respecte
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T146 - RECORD ARM UI
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 3: cliquer bouton R/A (Record/Arm)
+2. Observer UI:
+
+[ ] Bouton R/A allume (rouge/ON-AIR)
+[ ] Indicateur ON-AIR visible sur piste
+[ ] Etat Arm clair
+
+3. Changer selection (cliquer Track 1)
+[ ] Arm Track 3 toujours visible (persiste)
+
+4. Desarmer Track 3 (re-cliquer R/A)
+[ ] Bouton R/A eteint
+[ ] Indicateur ON-AIR disparu
+
+VERIFICATION PERSISTANCE:
+
+[ ] Arm visible meme si piste non-selectionnee
+[ ] Toggle fonctionne
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T147 - MIDI SELECTOR UI
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: cliquer MIDI selector dropdown
+2. Observer menu:
+
+[ ] Menu ouvre
+[ ] Option "All Channels" presente
+[ ] Options "Ch1" - "Ch16" presentes
+[ ] Sources hardware presentes (ex: "CASIO", "Virtual")
+
+3. Selectionner "Ch5"
+[ ] Menu ferme
+[ ] MIDI selector affiche "Ch5"
+
+4. Re-cliquer MIDI selector
+5. Selectionner source hardware "CASIO"
+[ ] Affichage change: "CASIO"
+
+6. Tester sur Track 2:
+   Selectionner "Virtual"
+[ ] Track 2 affiche "Virtual"
+[ ] Track 1 affiche toujours "CASIO" (independant)
+
+VERIFICATION MENU:
+
+[ ] Au moins 17 options (All + Ch1-16)
+[ ] Sources hardware detectees
+[ ] Selection change affichage
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T152 - CRASH TEST INTERACTIONS UI
+==============================================================================
+
+Priorite: P0
+Type: Robustesse
+Duree: 3 min
+
+PROCEDURE:
+
+Pendant 3 MINUTES, faire rapidement et aleatoirement:
+
+1. Cliquer M/S/R sur pistes 1-6
+2. Drag volume faders up/down
+3. Changer selection piste (cliquer strips)
+4. Changer MIDI selectors
+5. Ouvrir/fermer menus
+6. Si audio joue: ecouter simultanement
+
+VERIFICATION PENDANT TEST:
+
+[ ] AUCUN crash
+[ ] UI reste responsive
+[ ] Pas de freeze >1 sec
+[ ] Composants reagissent correctement
+[ ] Pas d'artefact visuel
+
+VERIFICATION APRES 3 MIN:
+
+[ ] Application stable
+[ ] Tous controles fonctionnels
+[ ] Aucune erreur visible
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+CHECKLIST FINALE TESTS UI
+==============================================================================
+
+[ ] T140 - Affichage 6 pistes:           PASS / FAIL
+[ ] T141 - Selection piste visuelle:     PASS / FAIL
+[ ] T142 - Composants UI par piste:      PASS / FAIL
+[ ] T143 - Bouton Mute UI feedback:      PASS / FAIL
+[ ] T144 - Bouton Solo UI feedback:      PASS / FAIL
+[ ] T145 - Volume fader UI:              PASS / FAIL
+[ ] T146 - Record Arm UI:                PASS / FAIL
+[ ] T147 - MIDI selector UI:             PASS / FAIL
+[ ] T152 - Crash test interactions UI:   PASS / FAIL
+
+SCORE UI: ___/9 PASS
+
+CRITERES VALIDATION:
+- Tous tests PASS requis (9/9)
+- 6 pistes affichees completement
+- Tous controles UI fonctionnels
+- Feedback visuel immediat
+- Aucun crash
+
+NOTES FINALES:
+_______________________________________________________________________
+_______________________________________________________________________
+
+Remplir S8_REPORT.md section UI avec resultats.
+
+==============================================================================
+FIN PROCEDURES TESTS UI SPRINT 8
+==============================================================================

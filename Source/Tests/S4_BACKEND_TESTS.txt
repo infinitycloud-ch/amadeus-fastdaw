@@ -1,0 +1,351 @@
+==============================================================================
+FASTDAW - SPRINT 4 QA
+PROCÉDURES TESTS BACKEND
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-17
+Durée estimée: ~18 minutes
+
+==============================================================================
+PRÉPARATION
+==============================================================================
+
+1. Build DEBUG (important pour logs):
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Lancer avec capture logs:
+   ./build_debug/fastdaw 2>&1 | tee fastdaw_logs.txt
+
+3. Outils requis:
+   - Terminal ouvert (logs console)
+   - Activity Monitor (monitoring mémoire/CPU)
+   - Éditeur texte (pour analyser fastdaw_logs.txt après)
+
+==============================================================================
+SECTION 1 - BUILD & INTÉGRATION
+==============================================================================
+
+TEST T16 - BUILD DEBUG + RELEASE
+---------------------------------
+Actions:
+1. Build Debug:
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Build Release:
+   cmake -B build_release -DCMAKE_BUILD_TYPE=Release
+   cmake --build build_release
+
+Vérifier:
+☐ Build Debug: 0 erreur
+☐ Build Release: 0 erreur
+☐ Warnings total: ___ (noter nombre)
+☐ Binaires générés:
+  ☐ build_debug/fastdaw existe
+  ☐ build_release/fastdaw existe
+
+Analyser warnings:
+- Warnings critiques (undefined behavior, null deref): ___
+- Warnings mineurs (unused var, deprecated): ___
+
+CRITÈRE FAIL:
+- Erreur compilation
+- >20 warnings
+
+Noter dans S4_REPORT.md:
+- Build Debug: SUCCÈS/ÉCHEC
+- Build Release: SUCCÈS/ÉCHEC
+- Warnings: ___
+
+
+TEST T17 - FASTDAW LANCE SANS CRASH
+------------------------------------
+Actions:
+1. Lancer Debug:
+   ./build_debug/fastdaw
+
+2. Observer:
+   - Temps lancement (chronomètre): ___ sec
+   - Fenêtre principale visible: OUI/NON
+   - Track UI visible: OUI/NON
+
+3. Laisser tourner 30 secondes (idle)
+
+4. Fermer proprement (Cmd+Q ou File→Quit)
+
+5. Répéter avec Release:
+   ./build_release/fastdaw
+
+Vérifier:
+☐ Lancement Debug < 5 sec
+☐ Lancement Release < 5 sec
+☐ Fenêtre s'affiche
+☐ Pas de crash pendant 30s idle
+☐ Fermeture propre (pas de crash)
+
+CRITÈRE FAIL:
+- Crash au lancement
+- Crash à la fermeture
+
+Noter:
+- Lancement Debug: OK/CRASH
+- Lancement Release: OK/CRASH
+- Temps lancement: ___ sec
+
+
+TEST T18 - DÉPENDANCES
+-----------------------
+Actions (macOS):
+   otool -L build_release/fastdaw > dependencies.txt
+
+Actions (Linux):
+   ldd build_release/fastdaw > dependencies.txt
+
+Analyser dependencies.txt:
+☐ System libs présentes (libc++, libSystem, etc.)
+☐ JUCE frameworks présents
+☐ Audio libs (CoreAudio, CoreMIDI sur macOS)
+
+Chercher libs inattendues:
+☐ boost: NON
+☐ Qt: NON
+☐ Autres libs non-JUCE: ___
+
+Noter:
+- Dépendances attendues uniquement: OUI/NON
+- Libs inattendues: [LISTE]
+
+
+==============================================================================
+SECTION 2 - TESTS BACKEND (LOGS)
+==============================================================================
+
+NOTE: Ces tests nécessitent que l'UI appelle correctement le backend.
+      Vérifier présence de logs console du type:
+      "Track::setMuted(true)" ou similaire.
+
+TEST T19 - MUTE BACKEND
+------------------------
+Actions:
+1. Lancer ./build_debug/fastdaw 2>&1 | tee mute_logs.txt
+2. Cliquer bouton M (Mute) dans UI
+3. Observer console/logs
+
+Vérifier logs console:
+☐ Log "Track::setMuted(true)" présent (ou équivalent)
+☐ Log "Track::setMuted(false)" au 2e clic
+☐ État backend cohérent
+
+Si logs visibles, copier dans S4_REPORT.md:
+   [Timestamp] Track::setMuted(true)
+   [Timestamp] Track::setMuted(false)
+
+Si AUCUN log visible:
+⚠️ PROBLÈME: Backend pas appelé OU logs non-implémentés
+
+Noter:
+- Backend appelé: OUI/NON
+- Logs visibles: OUI/NON
+
+
+TEST T20 - SOLO BACKEND
+------------------------
+Actions:
+1. Cliquer bouton S (Solo)
+2. Observer logs console
+
+Vérifier:
+☐ Log "Track::setSolo(true/false)"
+☐ État cohérent
+
+Noter:
+- Backend appelé: OUI/NON
+
+
+TEST T22 - VOLUME SLIDER BACKEND
+---------------------------------
+Actions:
+1. Déplacer slider à 0%
+2. Observer logs: devrait afficher setVolume(0.0)
+3. Déplacer à 50%
+4. Observer logs: devrait afficher setVolume(~0.5)
+5. Déplacer à 100%
+6. Observer logs: setVolume(1.0)
+
+Vérifier CLAMP:
+☐ Valeur min = 0.0 (pas de valeur négative)
+☐ Valeur max = 1.0 (pas de valeur >1.0)
+☐ Valeurs intermédiaires cohérentes
+
+Mouvements rapides:
+1. Drag slider rapidement haut-bas 10 fois
+2. Observer logs: pas de valeurs bizarres
+
+Vérifier:
+☐ Pas de valeurs <0.0
+☐ Pas de valeurs >1.0
+☐ Pas de crash
+
+Noter:
+- Clamp [0.0, 1.0]: OUI/NON
+- Valeurs hors range: OUI/NON
+- Crash mouvements rapides: OUI/NON
+
+
+==============================================================================
+SECTION 3 - TESTS ROBUSTESSE BACKEND
+==============================================================================
+
+TEST T28 - FUITE MÉMOIRE
+-------------------------
+Actions:
+1. Lancer FastDAW
+2. Ouvrir Activity Monitor
+3. Noter mémoire initiale: ___ MB (temps 0)
+
+4. Pendant 5 MINUTES:
+   - Toggle Mute/Solo aléatoirement
+   - Déplacer slider Volume
+   - Ouvrir/fermer FX windows
+   - (Jouer audio si possible)
+
+5. Noter mémoire:
+   - 1 min: ___ MB
+   - 3 min: ___ MB
+   - 5 min: ___ MB
+
+6. Calculer delta:
+   Delta total = Mémoire(5min) - Mémoire(0min) = ___ MB
+
+Analyser tendance:
+☐ Mémoire stable (delta <50 MB): BON
+☐ Croissance modérée (50-100 MB): ACCEPTABLE
+☐ Croissance linéaire continue (>100 MB): FUITE PROBABLE
+
+Graphe mental:
+   Si mémoire monte de 10 MB/min continuellement → FUITE
+   Si mémoire monte puis plateau → OK
+
+CRITÈRE FAIL:
+- Croissance >100 MB en 5 min
+- Tendance linéaire continue
+
+Noter:
+- Mémoire 0 min: ___ MB
+- Mémoire 5 min: ___ MB
+- Delta: ___ MB
+- Fuite détectée: OUI/NON
+
+
+TEST T29 - LOGS/ASSERTS PROPRES
+--------------------------------
+Actions:
+1. Utiliser application normalement 2 minutes:
+   - Cliquer boutons
+   - Déplacer sliders
+   - Ouvrir/fermer fenêtres
+
+2. Fermer application
+
+3. Analyser fastdaw_logs.txt
+
+Chercher dans logs:
+☐ "assertion failed": AUCUNE
+☐ "ERROR": AUCUNE
+☐ "CRITICAL": AUCUNE
+☐ "WARNING": noter nombre ___
+
+Si assertions/erreurs trouvées:
+Copier dans S4_REPORT.md avec contexte.
+
+Exemples CRITIQUES:
+   assertion failed: ptr != nullptr
+   ERROR: Memory corruption detected
+   CRITICAL: Audio buffer overflow
+
+Warnings acceptables (exemples):
+   WARNING: Deprecated API used
+   WARNING: Unused variable
+
+CRITÈRE FAIL:
+- Assertion failed présente
+- Erreurs CRITICAL/ERROR
+
+Noter:
+- Assertions failed: ___
+- Erreurs critiques: ___
+- Warnings: ___
+
+
+==============================================================================
+SECTION 4 - TESTS INTÉGRATION BACKEND
+==============================================================================
+
+TEST T26 - MULTI-TRACKS BACKEND
+--------------------------------
+Actions (si multi-tracks supportées):
+1. Créer 3-4 tracks
+2. Pour chaque track:
+   - Activer Mute
+   - Observer logs backend
+
+Vérifier:
+☐ Chaque track a son propre état (track1.muted != track2.muted)
+☐ Logs identifient tracks correctement:
+   Track 1: setMuted(true)
+   Track 2: setMuted(false)
+☐ Pas d'interférence entre tracks
+
+Noter:
+- Tracks indépendantes backend: OUI/NON
+
+
+==============================================================================
+CHECKLIST FINALE BACKEND
+==============================================================================
+
+Tests Backend completés:
+☐ T16 - Build Debug/Release
+☐ T17 - Launch sans crash
+☐ T18 - Dépendances
+☐ T19 - Mute backend
+☐ T20 - Solo backend
+☐ T22 - Volume clamp
+☐ T26 - Multi-tracks backend
+☐ T28 - Fuite mémoire
+☐ T29 - Logs propres
+
+Résumé:
+- Tests PASS: ___/9
+- Tests FAIL: ___/9
+
+Fichiers logs générés:
+- fastdaw_logs.txt
+- dependencies.txt
+- mute_logs.txt (optionnel)
+
+Remplir S4_REPORT.md section Backend avec résultats.
+
+==============================================================================
+ANALYSE LOGS FINALE
+==============================================================================
+
+Après tous les tests, analyser fastdaw_logs.txt:
+
+1. Compter occurrences:
+   grep -c "ERROR" fastdaw_logs.txt
+   grep -c "WARNING" fastdaw_logs.txt
+   grep -c "assertion" fastdaw_logs.txt
+
+2. Chercher patterns critiques:
+   grep -i "crash\|segfault\|abort" fastdaw_logs.txt
+
+3. Si problèmes trouvés:
+   Copier sections pertinentes dans S4_REPORT.md
+
+==============================================================================
+FIN PROCÉDURES BACKEND TESTS
+==============================================================================

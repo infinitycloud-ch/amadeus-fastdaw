@@ -1,0 +1,303 @@
+==============================================================================
+FASTDAW - SPRINT 4 QA
+PROCÉDURES TESTS UI
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-17
+Durée estimée: ~25 minutes
+
+==============================================================================
+PRÉPARATION
+==============================================================================
+
+1. Build Release:
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_release -DCMAKE_BUILD_TYPE=Release
+   cmake --build build_release
+
+2. Lancer application:
+   ./build_release/fastdaw
+
+3. Ouvrir Activity Monitor (mémoire monitoring)
+
+4. Préparer:
+   - Chronomètre
+   - Screenshot tool (Cmd+Shift+4 sur macOS)
+   - Fichier logs.txt ouvert pour notes
+
+==============================================================================
+SECTION 1 - TESTS UI BASIQUES
+==============================================================================
+
+TEST T19 - BOUTON MUTE (M)
+--------------------------
+Actions:
+1. Localiser bouton "M" (Mute) sur Track UI
+2. Cliquer une fois
+3. Observer changement visuel
+4. Cliquer à nouveau
+5. Répéter rapidement 5 fois
+
+Vérifier:
+☐ Bouton change d'état visuel (surbrillance/couleur)
+☐ 1er clic: état ON visible
+☐ 2e clic: retour état OFF
+☐ Toggles rapides: pas de crash
+☐ État visuel synchronisé
+
+Noter dans S4_REPORT.md:
+- État visuel clair: OUI/NON
+- Clics rapides OK: OUI/NON
+- Crash: OUI/NON
+
+
+TEST T20 - BOUTON SOLO (S)
+---------------------------
+Actions:
+1. Localiser bouton "S" (Solo)
+2. Cliquer une fois
+3. Observer état
+4. Cliquer à nouveau
+5. Répéter 3 fois
+
+Vérifier:
+☐ État visuel change
+☐ Toggle fonctionne
+☐ Pas de crash
+
+Noter:
+- Toggle visuel: OUI/NON
+- Crash: OUI/NON
+
+
+TEST T21 - ARM / ON AIR (A)
+----------------------------
+Actions:
+1. Localiser bouton/indicateur "A" (Arm/On Air)
+2. Cliquer une fois
+3. Observer BORDURE ou COULEUR changement
+4. Cliquer 10 fois rapidement (spam)
+5. Observer stabilité
+
+Vérifier:
+☐ Bordure/couleur change clairement (ex: rouge = armed)
+☐ État visuel DISTINCT et lisible
+☐ 10 clics rapides sans crash
+☐ UI reste responsive pendant spam
+
+Noter:
+- État visuel clair: OUI/NON
+- Couleur distincte: OUI/NON
+- 10 clics rapides sans crash: OUI/NON
+
+
+TEST T22 - VOLUME SLIDER
+-------------------------
+Actions:
+1. Localiser slider Volume
+2. Déplacer LENTEMENT de 0% à 100%
+3. Observer valeur (si affichée)
+4. Tester positions:
+   - Slider à 0% (minimum)
+   - Slider à 50% (milieu)
+   - Slider à 100% (maximum)
+5. Mouvements RAPIDES: drag haut-bas 10 fois rapidement
+
+Vérifier:
+☐ Slider se déplace fluidement
+☐ Position 0% = volume minimum
+☐ Position 100% = volume maximum
+☐ Mouvements rapides: pas de glitch UI
+☐ Slider reste responsive
+
+Noter:
+- Slider fluide: OUI/NON
+- Mouvements rapides OK: OUI/NON
+- Crash: OUI/NON
+
+
+TEST T23 - FX SLOT / PLUGIN WINDOW
+-----------------------------------
+Actions:
+1. Localiser bouton/slot "FX" (ou plugin)
+2. Cliquer pour ouvrir
+3. Observer fenêtre qui s'ouvre
+4. Fermer fenêtre (bouton close ou X)
+5. Répéter ouverture/fermeture 5 fois
+6. Laisser fenêtre ouverte 30 secondes
+7. Fermer
+
+Vérifier:
+☐ 1er clic: fenêtre s'ouvre
+☐ Fenêtre visible avec contenu (même si placeholder)
+☐ Fenêtre se ferme proprement
+☐ Pas de fenêtre "fantôme" restante après fermeture
+☐ 5 cycles ouverture/fermeture sans crash
+
+Monitorer mémoire:
+- Avant 5 cycles: ___ MB
+- Après 5 cycles: ___ MB
+- Fuite >50 MB: NON ACCEPTABLE
+
+Noter:
+- Fenêtre s'ouvre: OUI/NON
+- Ferme proprement: OUI/NON
+- 5 cycles sans crash: OUI/NON
+- Fuite mémoire: OUI/NON
+
+
+TEST T24 - LOOP TOGGLE
+-----------------------
+Actions:
+1. Localiser bouton/indicateur "Loop"
+2. Cliquer une fois
+3. Observer texte/état (ex: "Loop ON")
+4. Cliquer à nouveau
+5. Vérifier retour état OFF
+
+Vérifier:
+☐ Texte/couleur indique état ON
+☐ Retour état OFF clair
+☐ Pas de crash
+
+Noter:
+- État visuel cohérent: OUI/NON
+- Crash: OUI/NON
+
+
+TEST T25 - VU METER ANIMATION
+------------------------------
+Actions:
+1. Localiser VU Meter (barres niveau audio)
+2. Si possible: jouer audio ou générer signal
+3. Observer VU Meter pendant 30 secondes
+4. Pendant VU actif:
+   - Cliquer boutons Mute/Solo
+   - Déplacer slider Volume
+   - Observer si UI reste responsive
+
+Vérifier:
+☐ VU Meter affiche niveaux (RMS/Peak)
+☐ Animation fluide (pas de saccades)
+☐ Rafraîchissement régulier (~30-60 Hz estimé)
+☐ UI reste responsive:
+  ☐ Boutons cliquables
+  ☐ Slider responsive
+  ☐ Pas de freeze UI
+
+Noter:
+- VU animé: OUI/NON
+- Animation fluide: OUI/NON
+- UI bloquée: OUI/NON
+- Frame rate estimé: ___ FPS
+
+
+==============================================================================
+SECTION 2 - TESTS INTÉGRATION UI
+==============================================================================
+
+TEST T26 - MULTI-TRACKS (SI APPLICABLE)
+----------------------------------------
+Actions:
+1. Si multi-tracks supportées: créer 3-4 tracks
+2. Pour CHAQUE track:
+   - Toggle Mute
+   - Toggle Solo
+   - Ajuster Volume slider
+   - Observer VU Meter
+3. Vérifier indépendance des tracks
+
+Vérifier:
+☐ Chaque track fonctionne indépendamment
+☐ Mute track 1 n'affecte pas track 2
+☐ VU meters de toutes tracks fonctionnent simultanément
+☐ Pas de crash avec 4 tracks actives
+
+Noter:
+- Tracks indépendantes: OUI/NON
+- Crash multi-tracks: OUI/NON
+
+
+==============================================================================
+SECTION 3 - TESTS ROBUSTESSE UI
+==============================================================================
+
+TEST T27 - CLICS RAPIDES SIMULTANÉS (STRESS UI)
+------------------------------------------------
+Actions:
+Pendant 10 SECONDES:
+1. Cliquer RAPIDEMENT et ALÉATOIREMENT sur:
+   - M (Mute)
+   - S (Solo)
+   - A (Arm)
+   - FX
+   - Loop
+2. Déplacer slider Volume rapidement haut-bas
+3. Alterner entre TOUS les contrôles sans pause
+
+Vérifier:
+☐ Pas de crash
+☐ UI reste responsive
+☐ Pas de freeze >1 seconde
+☐ Pas de deadlock
+
+Noter:
+- Spam 10 sec sans crash: OUI/NON
+- UI responsive: OUI/NON
+- Freeze: OUI/NON
+
+
+TEST T30 - PERFORMANCE UI (FLUIDITÉ)
+-------------------------------------
+Actions:
+1. Lancer FastDAW
+2. Activer VU Meters (jouer audio si possible)
+3. Observer UI visuellement pendant 30 secondes
+4. Noter fluidité:
+   - VU meters animés
+   - Déplacements slider
+   - Clics boutons
+
+Vérifier:
+☐ UI fluide visuellement
+☐ Pas de saccades majeures
+☐ VU meters fluides
+☐ Interactions responsive
+
+Estimation frame rate:
+- Très fluide (≥60 FPS): EXCELLENT
+- Fluide (30-60 FPS): BON
+- Saccadé (<30 FPS): PROBLÈME
+
+Noter:
+- Fluidité: EXCELLENTE/BONNE/MOYENNE/MAUVAISE
+- Frame rate estimé: ~___ FPS
+
+
+==============================================================================
+CHECKLIST FINALE UI
+==============================================================================
+
+Tests UI completés:
+☐ T19 - Mute
+☐ T20 - Solo
+☐ T21 - Arm/OnAir
+☐ T22 - Volume slider
+☐ T23 - FX Slot
+☐ T24 - Loop
+☐ T25 - VU Meter
+☐ T26 - Multi-tracks
+☐ T27 - Stress clics rapides
+☐ T30 - Performance UI
+
+Résumé:
+- Tests PASS: ___/10
+- Tests FAIL: ___/10
+- Crash détectés: ___
+
+Remplir S4_REPORT.md avec résultats détaillés.
+
+==============================================================================
+FIN PROCÉDURES UI TESTS
+==============================================================================

@@ -1,0 +1,715 @@
+==============================================================================
+FASTDAW - SPRINT 6 QA
+PROCEDURES TESTS UI (MULTIPISTE + MIDI + CRASH TESTS)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~50 minutes
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Lancer FastDAW Release:
+   ./build_release/fastdaw
+
+2. Outils requis:
+   - Clavier MIDI (ou MIDI virtuel)
+   - Ecouteurs/Monitoring audio
+   - Chronometre (latence)
+   - Pianoteq VST installe
+
+3. Config audio:
+   - Sample rate: 48 kHz
+   - Buffer size: 512 samples
+   - Verifier device audio actif
+
+==============================================================================
+SECTION 1 - TESTS UI MULTIPISTE
+==============================================================================
+
+TEST T100-UI - CHARGEMENT 6 PISTES UI
+--------------------------------------
+Priorite: P0
+Type: UI/UX
+Duree: 2 min
+
+Procedure:
+1. Lancer FastDAW
+2. Creer 6 pistes (bouton + ou menu Track→New)
+
+Verifier:
+[ ] 6 pistes affichees dans UI
+[ ] Chaque piste numerotee (Track 1-6)
+[ ] UI scrollable si necessaire
+[ ] Toutes pistes visibles (ou scroll fonctionne)
+
+Layout:
+[ ] Pistes alignees verticalement
+[ ] Largeur uniforme (~250px)
+[ ] Pas de chevauchement
+
+CRITERE PASS:
+- 6 pistes visibles, UI propre
+
+CRITERE FAIL:
+- <6 pistes visibles
+- UI cassee
+
+Noter:
+- Pistes affichees: ___/6
+- UI propre: OUI/NON
+
+
+TEST T101-UI - LATENCE PIANOTEQ UI
+-----------------------------------
+Priorite: P0
+Type: Performance
+Duree: 5 min
+
+Procedure:
+1. Track 1: charger Pianoteq VST
+2. Attendre chargement complet
+3. Ouvrir fenetre Pianoteq UI
+4. Connecter clavier MIDI
+5. Jouer note C4
+
+Mesure latence:
+1. Appuyer touche MIDI
+2. Ecouter son (ecouteurs)
+3. Evaluer delai percu
+
+Verifier:
+[ ] Latence <20ms (inaudible)
+[ ] Latence stable (pas de variation)
+[ ] Audio propre (pas de crackles)
+[ ] Pianoteq UI responsive
+
+Tester 10 notes rapides:
+[ ] Latence constante
+[ ] Aucune note manquante
+
+CRITERE PASS:
+- Latence <20ms stable
+
+CRITERE FAIL:
+- Latence >50ms
+- Notes manquantes
+
+Noter:
+- Latence percue: ___ ms
+- Stable: OUI/NON
+
+
+TEST T102-UI - MULTIPLE PLUGINS UI
+-----------------------------------
+Priorite: P0
+Type: Performance
+Duree: 3 min
+
+Procedure:
+1. Track 1, 2, 3: charger Pianoteq
+2. Ouvrir 3 fenetres Pianoteq UI
+3. Jouer notes sur les 3 (simultanement si possible)
+
+Verifier:
+[ ] 3 fenetres Pianoteq independantes
+[ ] Chaque fenetre responsive
+[ ] Audio des 3 tracks propre
+[ ] UI FastDAW reste fluide
+
+Observer CPU (Activity Monitor):
+[ ] CPU <70%
+
+CRITERE PASS:
+- 3 plugins actifs, UI fluide
+
+CRITERE FAIL:
+- UI freeze
+- CPU >90%
+
+Noter:
+- Plugins actifs: ___/3
+- CPU usage: ___ %
+
+==============================================================================
+SECTION 2 - TESTS FX PROCESSING UI
+==============================================================================
+
+TEST T103-UI - COMPRESSEUR UI
+------------------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+Procedure:
+1. Track 1: Pianoteq jouant loop
+2. Noter niveau VU meter: ___ dB
+3. Ajouter Compresseur (slot FX 1)
+4. Ouvrir UI Compresseur
+5. Configurer:
+   - Ratio: 4:1
+   - Threshold: -12dB
+   - Attack: 10ms
+   - Release: 100ms
+
+Verifier:
+[ ] UI Compresseur ouvre
+[ ] Parametres modifiables
+[ ] VU meter montre reduction gain
+[ ] Audio compresse audible
+
+Observer VU meter:
+- Niveau avant comp: ___ dB
+- Niveau apres comp: ___ dB
+- Reduction gain: ___ dB
+
+CRITERE PASS:
+- Compression audible, UI fonctionne
+
+CRITERE FAIL:
+- Aucun changement audio
+
+Noter:
+- Reduction gain: ___ dB
+- UI responsive: OUI/NON
+
+
+TEST T104-UI - LIMITEUR UI
+---------------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+Procedure:
+1. Track 1: Pianoteq
+2. Volume fader 100%
+3. Jouer notes fortissimo
+4. Observer VU meter Peak: ___ dB (peut depasser 0dB)
+5. Ajouter Limiteur (slot FX 2)
+6. Ouvrir UI Limiteur
+7. Ceiling: -0.1dBFS
+
+Verifier:
+[ ] UI Limiteur ouvre
+[ ] Ceiling reglable
+[ ] VU meter Peak <=-0.1dBFS toujours
+[ ] Pas de clipping audible
+
+Jouer 10 notes fortissimo:
+[ ] Peak max observe: ___ dB (<=-0.1dB)
+
+CRITERE PASS:
+- Peak plafonne a -0.1dBFS
+
+CRITERE FAIL:
+- Clipping (Peak >0dBFS)
+
+Noter:
+- Peak max: ___ dB
+- Clipping: OUI/NON
+
+==============================================================================
+SECTION 3 - TESTS CONTROLES UI
+==============================================================================
+
+TEST T106-UI - MUTE UI
+-----------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 2 min
+
+Procedure:
+1. Track 1: Pianoteq jouant note tenue
+2. Cliquer bouton M (Mute)
+3. Ecouter audio
+
+Verifier:
+[ ] Silence immediat (<10ms)
+[ ] Pas de click/pop audible
+[ ] Bouton M allume (rouge ou highlight)
+[ ] Track 1 grisee visuellement
+[ ] VU meter tombe a -inf dB
+
+Toggle Mute OFF:
+[ ] Audio revient immediatement
+[ ] Pas de click/pop
+[ ] Bouton M eteint
+
+Tester 10 toggles rapides:
+[ ] UI responsive
+[ ] Pas de freeze
+
+CRITERE PASS:
+- Silence immediat, propre
+
+CRITERE FAIL:
+- Delai >50ms
+- Click/pop
+
+Noter:
+- Silence immediat: OUI/NON
+- Click/pop: OUI/NON
+
+
+TEST T107-UI - SOLO UI
+-----------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+Procedure:
+1. Creer 3 tracks (Pianoteq)
+2. Les 3 jouent simultanement
+3. Cliquer Solo Track 3
+
+Verifier:
+[ ] Seule Track 3 audible
+[ ] Track 1, 2 silencieuses
+[ ] Bouton S Track 3 allume
+[ ] Track 1, 2 grisees visuellement
+[ ] VU meters Track 1,2 a -inf dB
+
+Desolo Track 3:
+[ ] Toutes tracks audibles
+[ ] Bouton S eteint
+[ ] Track 1,2 couleur normale
+
+Multi-solo (Track 1 + Track 3):
+[ ] Track 1, 3 audibles
+[ ] Track 2 mutee
+
+CRITERE PASS:
+- Solo isole tracks correctement
+
+CRITERE FAIL:
+- Autres tracks audibles
+
+Noter:
+- Solo fonctionne: OUI/NON
+
+
+TEST T108-UI - ARMED UI
+------------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 2 min
+
+Procedure:
+1. Track 4: Pianoteq charge
+2. Cliquer bouton A (Armed)
+3. Jouer notes MIDI (clavier)
+
+Verifier:
+[ ] Bouton A allume (rouge)
+[ ] Track 4 recoit MIDI
+[ ] Pianoteq joue notes
+[ ] VU meter Track 4 reagit
+
+Desarmer Track 4:
+[ ] Bouton A eteint
+[ ] MIDI ne va plus a Track 4 (si mode ARMED)
+
+CRITERE PASS:
+- Armed recoit MIDI, feedback UI clair
+
+CRITERE FAIL:
+- MIDI non recu
+
+Noter:
+- Armed UI OK: OUI/NON
+
+==============================================================================
+SECTION 4 - TESTS MIDI ROUTING UI
+==============================================================================
+
+TEST T109-UI - MIDI ROUTING SELECTED UI
+----------------------------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+Procedure:
+1. Creer 3 tracks (Pianoteq)
+2. Menu: Options → MIDI Routing → SELECTED
+3. Cliquer Track 2 (selectionner)
+4. Jouer notes MIDI
+
+Verifier:
+[ ] Track 2 highlighted (selectionnee)
+[ ] Seule Track 2 recoit MIDI
+[ ] VU meter Track 2 reagit
+[ ] VU meters Track 1,3 inactifs
+
+Cliquer Track 1:
+[ ] Track 1 selectionnee
+[ ] MIDI route vers Track 1
+
+CRITERE PASS:
+- MIDI suit selection UI
+
+CRITERE FAIL:
+- MIDI va a toutes tracks
+
+Noter:
+- Routing SELECTED OK: OUI/NON
+
+
+TEST T110-UI - MIDI ROUTING ARMED UI
+-------------------------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+Procedure:
+1. Creer 3 tracks
+2. Menu: Options → MIDI Routing → ARMED
+3. Armer Track 1 (bouton A)
+4. Armer Track 3 (bouton A)
+5. Jouer notes MIDI
+
+Verifier:
+[ ] Track 1, 3 boutons A allumes
+[ ] Seules Track 1, 3 recoivent MIDI
+[ ] VU meters Track 1,3 reagissent
+[ ] VU meter Track 2 inactif
+
+Desarmer Track 1:
+[ ] Seule Track 3 recoit MIDI
+
+CRITERE PASS:
+- MIDI va uniquement aux armees
+
+CRITERE FAIL:
+- MIDI va a tracks non-armees
+
+Noter:
+- Routing ARMED OK: OUI/NON
+
+
+TEST T111-UI - MIDI CHANNEL MAP UI
+-----------------------------------
+Priorite: P0
+Type: Fonctionnel
+Duree: 5 min
+
+Procedure:
+1. Creer 3 tracks (Pianoteq)
+2. Menu: Options → MIDI Routing → CHANNEL MAP
+3. Track 1: MIDI selector → Ch1
+4. Track 2: MIDI selector → Ch2
+5. Track 3: MIDI selector → All Channels
+
+Verifier UI:
+[ ] MIDI selector visible sur chaque track
+[ ] Valeurs Ch1, Ch2, All affichees
+
+6. Envoyer MIDI Ch1 (clavier set Ch1, note C4)
+
+Verifier:
+[ ] Track 1 recoit MIDI (VU reagit)
+[ ] Track 3 recoit MIDI (All)
+[ ] Track 2 ne recoit pas
+
+7. Envoyer MIDI Ch2 (note E4)
+
+Verifier:
+[ ] Track 2 recoit MIDI
+[ ] Track 3 recoit MIDI (All)
+[ ] Track 1 ne recoit pas
+
+CRITERE PASS:
+- Channel filtering UI fonctionne
+
+CRITERE FAIL:
+- Mauvais routage
+
+Noter:
+- Channel Map OK: OUI/NON
+
+==============================================================================
+SECTION 5 - TESTS METERING UI
+==============================================================================
+
+TEST T112-UI - VU METERS PISTES UI
+-----------------------------------
+Priorite: P0
+Type: UI/UX
+Duree: 3 min
+
+Procedure:
+1. Track 1: jouer signal test -12dBFS
+2. Observer VU meter Track 1
+
+Verifier:
+[ ] RMS affiche ~-12dB (tolerance ±1dB)
+[ ] Peak affiche ~-12dB
+[ ] Peak >= RMS toujours
+[ ] Meters animes (reactifs)
+
+Creer 3 tracks avec niveaux differents:
+- Track 1: -12dB
+- Track 2: -6dB
+- Track 3: -18dB
+
+Verifier:
+[ ] Chaque track a son propre meter
+[ ] Valeurs differentes visibles
+[ ] Meters independants (pas synchronises)
+
+CRITERE PASS:
+- Valeurs coherentes, UI claire
+
+CRITERE FAIL:
+- Valeurs incorrectes
+- Meters identiques
+
+Noter:
+- Meters coherents: OUI/NON
+
+
+TEST T113-UI - MASTER METER UI
+-------------------------------
+Priorite: P0
+Type: UI/UX
+Duree: 2 min
+
+Procedure:
+1. Track 1: -12dBFS
+2. Track 2: -12dBFS
+3. Observer Master meter (generalement a droite UI)
+
+Verifier:
+[ ] Master meter visible
+[ ] RMS > -12dB (somme)
+[ ] Peak affiche
+[ ] Meter anime
+
+Mute toutes tracks:
+[ ] Master meter tombe a -inf dB
+[ ] Meter inactif visuellement
+
+Rejouer:
+[ ] Master meter reagit
+
+CRITERE PASS:
+- Master reflecte somme tracks
+
+CRITERE FAIL:
+- Master freeze
+
+Noter:
+- Master meter OK: OUI/NON
+
+==============================================================================
+SECTION 6 - CRASH TESTS (CRITIQUE)
+==============================================================================
+
+TEST T114 - OUVRIR/FERMER PLUGIN 10X
+-------------------------------------
+Priorite: P0
+Type: Robustesse
+Duree: 3 min
+
+Procedure:
+1. Track 1: charger Pianoteq
+2. Ouvrir fenetre Pianoteq UI (cliquer nom plugin)
+3. Fermer fenetre (bouton X)
+4. REPETER 10 FOIS
+
+Verifier apres chaque cycle:
+[ ] Fenetre s'ouvre correctement
+[ ] Fenetre se ferme proprement
+[ ] Pas de freeze UI
+[ ] Pas de ralentissement
+
+Verifier apres 10 cycles:
+[ ] AUCUN CRASH
+[ ] UI responsive
+[ ] Memoire stable (Activity Monitor)
+
+CRITERE PASS:
+- 10 cycles sans crash
+
+CRITERE FAIL:
+- CRASH
+- Freeze UI
+
+Noter:
+- Cycles completes: ___/10
+- Crash: OUI/NON
+
+
+TEST T115 - CHANGER PISTE EN JOUANT
+------------------------------------
+Priorite: P0
+Type: Robustesse
+Duree: 3 min
+
+Procedure:
+1. Track 1: Pianoteq jouant loop MIDI
+2. Pendant lecture audio:
+   - Cliquer Track 2
+   - Attendre 1 sec
+   - Cliquer Track 3
+   - Attendre 1 sec
+   - Cliquer Track 1
+   - REPETER 10 FOIS
+
+Verifier pendant test:
+[ ] Audio continue sans interruption
+[ ] Selection track change visuellement
+[ ] UI responsive
+[ ] Pas de freeze
+
+Verifier apres 10 cycles:
+[ ] AUCUN CRASH
+[ ] Audio toujours propre
+
+CRITERE PASS:
+- 10 changements sans crash
+
+CRITERE FAIL:
+- CRASH
+- Audio s'arrete
+
+Noter:
+- Cycles completes: ___/10
+- Crash: OUI/NON
+
+
+TEST T116 - AJOUTER/SUPPRIMER FX EN LECTURE
+--------------------------------------------
+Priorite: P0
+Type: Robustesse
+Duree: 5 min
+
+Procedure:
+1. Track 1: Pianoteq jouant loop MIDI
+2. Pendant lecture:
+
+   Cycle 1:
+   - Ajouter Compresseur (slot FX 1)
+   - Attendre 2 sec
+   - Supprimer Compresseur (clic droit → Remove)
+
+   Cycle 2:
+   - Ajouter Limiteur (slot FX 2)
+   - Attendre 2 sec
+   - Supprimer Limiteur
+
+   REPETER 5 CYCLES
+
+Verifier pendant test:
+[ ] Ajout/suppression fonctionne
+[ ] Audio peut avoir brefs glitches (ACCEPTABLE)
+[ ] UI reste responsive
+[ ] Pas de freeze >1 sec
+
+Verifier apres 5 cycles:
+[ ] AUCUN CRASH
+[ ] Audio toujours en lecture
+
+CRITERE PASS:
+- 5 cycles sans crash
+
+CRITERE FAIL:
+- CRASH
+- Freeze UI
+
+Noter:
+- Cycles completes: ___/5
+- Crash: OUI/NON
+- Glitches audio: OUI (acceptable) / NON
+
+
+TEST T117 - STRESS TEST COMPLET
+--------------------------------
+Priorite: P1
+Type: Robustesse
+Duree: 10 min
+
+Procedure:
+1. Charger 6 tracks
+2. Chaque track: Pianoteq + 2 FX (Comp + Limiteur)
+3. Jouer audio/MIDI sur les 6 tracks simultanement
+4. Pendant 5 MINUTES, faire aleatoirement:
+   - Toggle Mute/Solo (tracks 1-6)
+   - Ouvrir/fermer plugin windows
+   - Changer selection track
+   - Ajouter/supprimer FX
+   - Modifier parametres FX
+   - Changer volume faders
+
+Verifier pendant 5 min:
+[ ] AUCUN CRASH
+[ ] Audio continue
+[ ] UI responsive
+[ ] CPU <80% (Activity Monitor)
+
+Verifier apres 5 min:
+[ ] Application stable
+[ ] Memoire stable (pas de fuite)
+[ ] Tous plugins repondent
+
+CRITERE PASS:
+- 5 minutes sans crash
+
+CRITERE FAIL:
+- CRASH
+- Freeze >5 sec
+- CPU >95%
+
+Noter:
+- Duree test: ___ min
+- Crash: OUI/NON
+- CPU max: ___ %
+
+==============================================================================
+CHECKLIST FINALE UI
+==============================================================================
+
+Tests UI Multipiste:
+[ ] T100-UI - Chargement 6 pistes
+[ ] T101-UI - Latence Pianoteq
+[ ] T102-UI - Multiple plugins
+
+Tests FX UI:
+[ ] T103-UI - Compresseur
+[ ] T104-UI - Limiteur
+
+Tests Controles UI:
+[ ] T106-UI - Mute
+[ ] T107-UI - Solo
+[ ] T108-UI - Armed
+
+Tests MIDI Routing UI:
+[ ] T109-UI - Routing SELECTED
+[ ] T110-UI - Routing ARMED
+[ ] T111-UI - Channel Map
+
+Tests Metering UI:
+[ ] T112-UI - VU meters pistes
+[ ] T113-UI - Master meter
+
+CRASH TESTS (CRITIQUE):
+[ ] T114 - Ouvrir/fermer plugin 10x
+[ ] T115 - Changer piste en jouant 10x
+[ ] T116 - Ajouter/supprimer FX 5x
+[ ] T117 - Stress test 5 min
+
+Resume:
+- Tests PASS: ___/17
+- Tests FAIL: ___/17
+- CRASH detectes: ___
+
+VERDICT CRASH TESTS:
+[ ] AUCUN CRASH - GO
+[ ] 1+ CRASH - NO-GO
+
+Remplir S6_REPORT.md section UI.
+
+==============================================================================
+FIN PROCEDURES UI TESTS SPRINT 6
+==============================================================================

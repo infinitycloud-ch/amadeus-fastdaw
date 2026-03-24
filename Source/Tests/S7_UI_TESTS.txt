@@ -1,0 +1,476 @@
+==============================================================================
+FASTDAW - SPRINT 7 QA
+PROCEDURES TESTS UI (INTEGRATION 6 PISTES)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~20 minutes
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Lancer FastDAW Release:
+   ./build_release/fastdaw
+
+2. Outils requis:
+   - Souris fonctionnelle
+   - Ecran resolution >=1920x1080
+   - Logs console actives (pour validation backend)
+
+3. Creer 6 pistes au demarrage:
+   Utiliser bouton + ou menu Track→New 6 fois
+
+==============================================================================
+T120 - SELECTION EXCLUSIVE
+==============================================================================
+
+Priorite: P0
+Type: UI/UX
+Duree: 2 min
+
+PROCEDURE:
+
+1. Observer 6 pistes affichees
+2. Cliquer Track 1 (rectangle track)
+3. Observer:
+   [ ] Track 1 rectangle orange/highlighted
+   [ ] Autres tracks (2-6) rectangles normaux (gris)
+
+4. Cliquer Track 3
+5. Observer:
+   [ ] Track 3 rectangle orange
+   [ ] Track 1 rectangle normal (plus orange)
+   [ ] Autres tracks normaux
+
+6. Cliquer Track 6
+7. Observer:
+   [ ] Track 6 rectangle orange
+   [ ] Track 3 rectangle normal
+   [ ] Toutes autres tracks normaux
+
+8. Re-cliquer Track 6 (deja selectionnee)
+9. Observer:
+   [ ] Track 6 reste orange (selection persistante)
+
+10. Rapidement cliquer Track 1, 2, 3, 4, 5, 6 (sequence rapide)
+11. Observer:
+    [ ] 1 seul rectangle orange a chaque instant
+    [ ] Pas de multi-selection
+
+VERIFICATION:
+
+[ ] 1 seul rectangle orange a la fois (exclusif)
+[ ] Selection change visuellement immediatement
+[ ] Aucune multi-selection possible
+[ ] Selection persiste si re-clic meme track
+
+CRITERE PASS:
+- Selection exclusive respectee totalement
+
+CRITERE FAIL:
+- Multiple rectangles oranges simultanement
+- Selection ne change pas visuellement
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T121 - MUTE VISIBLE ET BACKEND STATE
+==============================================================================
+
+Priorite: P0
+Type: UI + Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: localiser bouton M (Mute)
+2. Cliquer bouton M
+3. Observer UI:
+   [ ] Bouton M allume (rouge ou highlight)
+   [ ] Track 1 grisee visuellement ou dimmed
+   [ ] VU meter Track 1 tombe a -inf dB
+
+4. Verifier Backend (logs console):
+   grep -i "setMute\|mute" logs
+   [ ] Log "Track::setMute(true)" present
+   [ ] Log "Track 0: isMuted = true" present
+
+5. Jouer audio sur Track 1
+   [ ] Audio silencieuse (mute effectif)
+
+6. Re-cliquer bouton M (toggle OFF)
+7. Observer UI:
+   [ ] Bouton M eteint
+   [ ] Track 1 couleur normale
+   [ ] VU meter Track 1 actif
+
+8. Verifier Backend logs:
+   [ ] Log "Track::setMute(false)"
+   [ ] Log "Track 0: isMuted = false"
+
+9. Jouer audio Track 1
+   [ ] Audio audible (unmute effectif)
+
+VERIFICATION:
+
+[ ] UI montre etat mute clairement
+[ ] Backend logs coherents avec UI
+[ ] Audio effectivement mute/unmute
+[ ] Synchronisation UI-Backend totale
+
+CRITERE PASS:
+- UI et Backend toujours synchronises
+- Mute effectif audio
+
+CRITERE FAIL:
+- UI dit mute, backend dit non-mute
+- Audio audible malgre mute UI
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T122 - SOLO CORRECT (AUTRES MUTE)
+==============================================================================
+
+Priorite: P0
+Type: UI + Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Utiliser Track 1, 2, 3 (jouer audio sur les 3)
+2. Track 2: cliquer bouton S (Solo)
+3. Observer UI:
+   [ ] Bouton S Track 2 allume
+   [ ] Track 1 grisee/dimmed (mutee par solo)
+   [ ] Track 3 grisee/dimmed (mutee par solo)
+   [ ] Track 2 normale (solo active)
+
+4. Verifier Backend logs:
+   grep -i "solo\|audible" logs
+   [ ] Log "Mixer::updateSoloMuteLogic()"
+   [ ] Log "Track 0: isAudible = false"
+   [ ] Log "Track 1: isAudible = true" (solo)
+   [ ] Log "Track 2: isAudible = false"
+
+5. Ecouter audio:
+   [ ] Seule Track 2 audible
+   [ ] Track 1, 3 silencieuses
+
+6. Re-cliquer bouton S Track 2 (desolo)
+7. Observer UI:
+   [ ] Bouton S eteint
+   [ ] Track 1, 2, 3 couleur normale
+   [ ] Toutes tracks actives
+
+8. Verifier Backend logs:
+   [ ] Log "Track 0,1,2: isAudible = true"
+
+9. Ecouter audio:
+   [ ] Les 3 tracks audibles
+
+VERIFICATION:
+
+[ ] Solo UI correct (bouton allume)
+[ ] Autres tracks grisees visuellement
+[ ] Backend solo logic correcte
+[ ] Audio: seule track solo audible
+
+CRITERE PASS:
+- Solo isole track correctement
+- UI-Backend synchronises
+- Autres tracks effectivement mutees
+
+CRITERE FAIL:
+- Autres tracks audibles malgre solo
+- UI-Backend desynchronises
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T123 - ARM ON-AIR VISIBLE ET PERSISTANT
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 3: localiser bouton A (Arm)
+2. Cliquer bouton A
+3. Observer UI:
+   [ ] Bouton A allume (rouge/ON-AIR)
+   [ ] Indicateur ON-AIR visible sur track
+   [ ] Etat Arm clair visuellement
+
+4. Changer selection: cliquer Track 1 (deselectionner Track 3)
+5. Observer Track 3:
+   [ ] Bouton A toujours allume
+   [ ] Indicateur ON-AIR toujours visible
+   [ ] Arm persiste meme track non-selectionnee
+
+6. Cliquer Track 5 (autre track)
+7. Observer Track 3:
+   [ ] Arm toujours visible
+
+8. Re-cliquer Track 3 (selectionner)
+9. Cliquer bouton A (desarmer)
+10. Observer:
+    [ ] Bouton A eteint
+    [ ] Indicateur ON-AIR disparu
+
+11. Changer selection Track 1
+12. Observer Track 3:
+    [ ] Arm reste eteint (desarmement persistant)
+
+VERIFICATION:
+
+[ ] Arm visible clairement (rouge/ON-AIR)
+[ ] Arm persiste si track non-selectionnee
+[ ] Toggle Arm fonctionne
+[ ] Desarmement persistant
+
+CRITERE PASS:
+- Arm visible et persistant
+- Etat survit deselection
+
+CRITERE FAIL:
+- Arm invisible apres deselection
+- Etat arm perdu
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T124 - VOLUME SLIDER VISIBLE + VALEUR AFFICHEE
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 1: localiser Volume slider (vertical, centre track UI)
+2. Observer:
+   [ ] Slider visible
+   [ ] Valeur numerique affichee (ex: 100%, 0dB, ou 1.0)
+
+3. Drag slider a ~50% (milieu)
+4. Observer:
+   [ ] Slider position a 50%
+   [ ] Valeur affichee: 50% ou ~-6dB ou 0.5
+   [ ] Valeur change en temps reel pendant drag
+
+5. Drag slider a 0% (bas)
+6. Observer:
+   [ ] Slider position tout en bas
+   [ ] Valeur affichee: 0% ou -inf dB ou 0.0
+
+7. Drag slider a 100% (haut)
+8. Observer:
+   [ ] Slider position tout en haut
+   [ ] Valeur affichee: 100% ou 0dB ou 1.0
+
+9. Drag slider a ~75%
+10. Observer:
+    [ ] Valeur intermediaire correcte (ex: 75%, -3dB)
+
+11. Tester sur Track 2:
+    Drag slider a position differente (ex: 25%)
+    [ ] Valeur independante de Track 1
+
+VERIFICATION:
+
+[ ] Slider visible clairement
+[ ] Valeur numerique affichee
+[ ] Valeur correspond position slider
+[ ] Valeur update en temps reel
+[ ] Chaque track slider independant
+
+CRITERE PASS:
+- Slider + valeur coherents et visibles
+
+CRITERE FAIL:
+- Pas de valeur affichee
+- Valeur incorrecte ou figee
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T125 - FX SLOTS OPENS/CLOSES (PLACEHOLDER)
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: localiser FX slots (4 slots inline vertical)
+2. Observer:
+   [ ] 4 slots visibles
+   [ ] Slots affichent "+" ou "Empty" (placeholder)
+
+3. Cliquer slot 1 (vide)
+4. Observer:
+   [ ] Menu/dialog ouvre
+   [ ] Liste plugins affichee OU placeholder menu
+
+5. Appuyer ESC (ou cliquer ailleurs)
+6. Observer:
+   [ ] Menu ferme
+   [ ] Slot 1 toujours vide
+
+7. Si plugin disponible (charger plugin test):
+   Cliquer slot 1 → charger plugin
+   [ ] Nom plugin affiche dans slot 1
+
+8. Cliquer nom plugin (dans slot 1)
+9. Observer:
+   [ ] Fenetre plugin ouvre
+   [ ] UI plugin visible
+
+10. Fermer fenetre plugin (bouton X)
+11. Observer:
+    [ ] Fenetre ferme
+    [ ] Slot 1 affiche toujours nom plugin
+
+12. Re-cliquer nom plugin
+13. Observer:
+    [ ] Fenetre plugin re-ouvre
+
+14. Clic droit slot 1 (ou bouton remove)
+15. Observer:
+    [ ] Plugin supprime
+    [ ] Slot 1 redevient vide/placeholder
+
+VERIFICATION:
+
+[ ] FX slots clickables
+[ ] Menu/dialog ouvre correctement
+[ ] Menu ferme avec ESC ou clic ailleurs
+[ ] Fenetre plugin ouvre/ferme (si plugin)
+[ ] Suppression plugin fonctionne
+
+CRITERE PASS:
+- Opens/closes fonctionne
+- Placeholder ou plugin UI correcte
+
+CRITERE FAIL:
+- Slots non-clickables
+- Menu ne ferme pas
+- Fenetre plugin freeze
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T126 - MIDI SELECTOR CHANGE VISIBLE
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 1: localiser MIDI selector (haut droite track UI)
+2. Observer:
+   [ ] MIDI selector visible
+   [ ] Valeur actuelle affichee (ex: "All Channels")
+
+3. Cliquer MIDI selector
+4. Observer menu:
+   [ ] Menu ouvre
+   [ ] Option "All Channels" presente
+   [ ] Options "Ch1" ... "Ch16" presentes
+   [ ] Total 17 options
+
+5. Selectionner "Ch5"
+6. Observer:
+   [ ] Menu ferme
+   [ ] MIDI selector affiche "Ch5"
+
+7. Re-cliquer MIDI selector
+8. Selectionner "Ch10"
+9. Observer:
+   [ ] Affichage change: "Ch10"
+
+10. Selectionner "All Channels"
+11. Observer:
+    [ ] Affichage: "All Channels"
+
+12. Tester sur Track 2:
+    Selectionner "Ch2"
+    [ ] Track 2 affiche "Ch2"
+    [ ] Track 1 affiche toujours "All Channels" (independant)
+
+VERIFICATION:
+
+[ ] MIDI selector visible
+[ ] Menu 17 options
+[ ] Selection change affichage immediatement
+[ ] Affichage clair (Ch1-Ch16, All)
+[ ] Chaque track MIDI selector independant
+
+CRITERE PASS:
+- MIDI selector fonctionne
+- Affichage change visible correct
+
+CRITERE FAIL:
+- Pas de feedback visuel
+- Affichage ne change pas
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+CHECKLIST FINALE TESTS UI
+==============================================================================
+
+[ ] T120 - Selection exclusive:             PASS / FAIL
+[ ] T121 - Mute visible + backend state:    PASS / FAIL
+[ ] T122 - Solo correct:                    PASS / FAIL
+[ ] T123 - Arm ON-AIR visible persistant:   PASS / FAIL
+[ ] T124 - Volume slider + valeur:          PASS / FAIL
+[ ] T125 - FX slots opens/closes:           PASS / FAIL
+[ ] T126 - MIDI selector change visible:    PASS / FAIL
+
+SCORE UI: ___/7 PASS
+
+CRITERES VALIDATION:
+- Tous tests PASS requis (7/7)
+- UI-Backend synchronisation totale (T121, T122)
+- Selection exclusive stricte (T120)
+
+NOTES FINALES:
+_______________________________________________________________________
+_______________________________________________________________________
+
+Remplir S7_REPORT.md section UI avec resultats.
+
+==============================================================================
+FIN PROCEDURES TESTS UI SPRINT 7
+==============================================================================

@@ -1,0 +1,619 @@
+==============================================================================
+FASTDAW - SPRINT 9 QA
+PROCEDURES TESTS UI (PIANO ROLL MVP - PianoRollComponent)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~30 minutes
+Projet: /Users/studio_m3/moulinsart/projects/fastdaw
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Build Release (UI optimisee):
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_release -DCMAKE_BUILD_TYPE=Release
+   cmake --build build_release
+
+2. Lancer FastDAW:
+   ./build_release/fastdaw
+
+3. Outils requis:
+   - Souris fonctionnelle
+   - Ecran resolution >=1920x1080
+   - Clavier MIDI (ou MIDI virtuel)
+   - Chronometre (pour tests performance)
+
+4. Activer Piano Roll:
+   - Menu: View → Piano Roll
+   - OU bouton "Piano Roll" dans toolbar
+   - OU raccourci clavier (si configure)
+
+==============================================================================
+T170 - AFFICHAGE BASE PIANO ROLL
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Lancer FastDAW
+2. Activer Piano Roll (menu View → Piano Roll)
+3. Observer affichage
+
+VERIFICATION AFFICHAGE PRINCIPAL:
+
+[ ] Piano Roll visible (fenetre ou panel)
+[ ] Pas de crash au lancement
+[ ] Fenetre dimensionnee correctement
+[ ] Pas d'artefact visuel
+
+VERIFICATION GRILLE NOTES:
+
+[ ] Grille notes affichee (lignes horizontales)
+[ ] Notes piano (C, C#, D, D#...) visibles
+[ ] Octaves identifiees (C4, C5...)
+[ ] Lignes notes blanches/noires distinguees
+[ ] Hauteur lignes raisonnable (10-20 px par note)
+
+VERIFICATION CLAVIER PIANO (gauche):
+
+[ ] Clavier piano visible (touches verticales)
+[ ] Touches blanches/noires differenciees
+[ ] Labels notes visibles (C4, E4, G4...)
+[ ] Largeur clavier ~60-80 px
+
+VERIFICATION TIMELINE (haut):
+
+[ ] Timeline horizontale visible
+[ ] Graduations mesures affichees (1, 2, 3, 4...)
+[ ] Beats visibles (subdivision mesures)
+[ ] Echelle temps claire
+
+VERIFICATION STYLE A4 (PARTITION):
+
+[ ] Fond blanc casse (style papier A4)
+[ ] Notes affichees en noir (ou couleur sombre)
+[ ] Lignes grille gris clair
+[ ] Style "partition classique" evident
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T171 - LIVE PLAY - NOTES APPARAISSENT
+==============================================================================
+
+Priorite: P0
+Type: UI + Fonctionnel
+Duree: 3 min
+
+PROCEDURE:
+
+1. Selectionner Track 0 (piano - principale)
+2. Activer Piano Roll
+3. Jouer notes MIDI (clavier MIDI ou virtuel):
+   - C4 (500ms)
+   - E4 (500ms)
+   - G4 (500ms)
+4. Observer Piano Roll en temps reel
+
+VERIFICATION APPARITION NOTES:
+
+[ ] Notes apparaissent immediatement (<100ms latence visuelle)
+[ ] Notes visibles pendant duree note (500ms)
+[ ] Notes disparaissent apres noteOff (mode live)
+    OU notes persistent (mode record)
+
+VERIFICATION POSITION HORIZONTALE:
+
+[ ] Notes positionnees selon timeline (temps)
+[ ] Position horizontale correcte (alignement mesures)
+[ ] Longueur note correspond duree (500ms ≈ 1 beat a 120 BPM)
+
+VERIFICATION HAUTEUR NOTE (pitch):
+
+[ ] C4 affichee sur ligne C4
+[ ] E4 affichee sur ligne E4
+[ ] G4 affichee sur ligne G4
+[ ] Hauteur verticale correcte (pitch mapping)
+
+VERIFICATION VISUELLE NOTE:
+
+[ ] Rectangle note visible
+[ ] Couleur note claire (noir ou couleur theme)
+[ ] Bordure note definie
+[ ] Pas de chevauchement visuel incorrect
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T172 - PROGRESSION MESURES (playhead/compteur)
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+PROCEDURE:
+
+1. Enregistrer notes MIDI sur Track 0 (plusieurs mesures)
+2. Lancer playback
+3. Observer Piano Roll pendant lecture
+
+VERIFICATION PLAYHEAD (chef d'orchestre):
+
+[ ] Playhead visible (ligne verticale)
+[ ] Playhead avance pendant playback
+[ ] Vitesse playhead coherente avec tempo
+[ ] Playhead synchronise avec audio
+
+VERIFICATION MESURES:
+
+[ ] Mesures numerotees visibles (1, 2, 3, 4...)
+[ ] Beats visibles (subdivision mesures 1.0, 1.25, 1.5...)
+[ ] Grille mesures alignee avec playhead
+
+VERIFICATION SCROLL AUTOMATIQUE:
+
+[ ] Si playhead sort viewport (droite):
+    - Scroll automatique active
+    - Piano Roll suit playhead
+    - Notes visibles pendant lecture
+
+[ ] Scroll smooth (pas de saut)
+
+VERIFICATION COMPTEUR TEMPS:
+
+[ ] Compteur temps visible (ex: "1.2.3" = mesure 1, beat 2, tick 3)
+    OU format "00:01.500" (minutes:secondes.ms)
+[ ] Compteur update temps reel
+[ ] Compteur synchronise avec playhead
+
+VERIFICATION SYNCHRONISATION AUDIO:
+
+1. Ecouter note jouee
+2. Observer playhead traverse note visuellement
+
+[ ] Playhead traverse note exactement quand note joue
+[ ] Pas de drift temporel (playhead avance/retarde vs audio)
+[ ] Synchronisation correcte sur 30 secondes minimum
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T173 - MULTI-PISTES (4 max)
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+PROCEDURE:
+
+1. Enregistrer notes sur 4 pistes:
+   - Track 0 (principale): C4, E4, G4 (mesures 1-2)
+   - Track 1 (overlay): D4, F4, A4 (mesures 1-2)
+   - Track 2 (overlay): E4, G4, B4 (mesures 1-2)
+   - Track 3 (overlay): F4, A4, C5 (mesures 1-2)
+
+2. Activer Piano Roll
+3. Observer affichage multi-pistes
+
+VERIFICATION AFFICHAGE 4 PISTES:
+
+[ ] Track 0 (principale) visible
+[ ] Track 1 (overlay) visible
+[ ] Track 2 (overlay) visible
+[ ] Track 3 (overlay) visible
+[ ] 4 pistes affichees simultanement
+
+VERIFICATION DISTINCTION PISTE PRINCIPALE:
+
+[ ] Track 0 (principale) visuellement distinguee:
+    - Couleur differente (ex: noir plus fonce)
+    - Opacite 100%
+    - Bordure plus epaisse
+
+VERIFICATION OVERLAYS (pistes 1-3):
+
+[ ] Overlays differencies visuellement:
+    - Couleur atenuee ou differente
+    - Opacite reduite (ex: 50-70%)
+    - Bordure fine
+
+[ ] Overlays distinguables entre eux (couleurs ou patterns)
+
+VERIFICATION CLARTE VISUELLE:
+
+[ ] Pas de confusion entre notes de pistes differentes
+[ ] Notes superposees (meme pitch) distinguables
+[ ] Lisibilite conservee meme avec 4 pistes
+
+VERIFICATION SELECTION PISTE:
+
+1. Selectionner Track 1
+2. Observer Piano Roll:
+
+[ ] Track 1 devient principale (opacite 100%)
+[ ] Track 0 devient overlay (opacite reduite)
+[ ] Distinction claire piste selectionnee
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T174 - THEMES (Dark, A4)
+==============================================================================
+
+Priorite: P1
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Enregistrer notes MIDI sur Track 0 (C4, E4, G4)
+2. Activer Piano Roll
+
+THEME DARK (CYBERPUNK):
+
+3. Menu: Theme → Dark (ou Cyberpunk)
+4. Observer Piano Roll
+
+VERIFICATION THEME DARK:
+
+[ ] Fond sombre (noir ou gris fonce)
+[ ] Notes couleur claire (orange, blanc, cyan...)
+[ ] Grille lignes gris moyen
+[ ] Clavier piano adapt (touches blanches grises, noires noires)
+[ ] Playhead visible (orange ou couleur vive)
+[ ] Lisibilite conservee (contraste suffisant)
+
+THEME A4 (PAPIER/PARTITION):
+
+5. Menu: Theme → A4 (ou Paper/Partition)
+6. Observer Piano Roll
+
+VERIFICATION THEME A4:
+
+[ ] Fond blanc casse (style papier)
+[ ] Notes noires (ou couleur sombre)
+[ ] Grille lignes gris clair
+[ ] Clavier piano classique (touches blanches blanches, noires noires)
+[ ] Playhead visible (rouge ou noir)
+[ ] Lisibilite conservee (style partition classique)
+
+VERIFICATION CHANGEMENT THEME:
+
+[ ] Pas de crash changement theme
+[ ] Transition immediate (<500ms)
+[ ] Toutes notes re-affichees correctement
+[ ] Pas de corruption visuelle
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T175 - PERFORMANCE FRAMERATE
+==============================================================================
+
+Priorite: P0
+Type: Performance
+Duree: 5 min
+
+PROCEDURE:
+
+1. Enregistrer 200+ notes sur Track 0:
+   - Methode: loop rapide C4-C5 (12 notes) x 17 iterations
+   - Total: ~200 notes
+
+2. Activer Piano Roll
+3. Lancer playback en boucle
+4. Observer fluidite pendant 5 MINUTES
+
+VERIFICATION FRAMERATE ESTIME:
+
+[ ] Framerate estime >30 fps (observation visuelle)
+    - Playhead avance smooth
+    - Pas de saccade visible
+    - Scroll fluide
+
+[ ] Framerate estime >60 fps (ideal):
+    - Playhead ultra-smooth
+    - Aucune saccade
+
+VERIFICATION ABSENCE FREEZE:
+
+[ ] Aucun freeze >100ms detecte
+[ ] UI reste responsive (boutons clickables)
+[ ] Scroll manuel fonctionne pendant playback
+[ ] Zoom fonctionne pendant playback
+
+VERIFICATION SCROLL AUTOMATIQUE:
+
+[ ] Scroll automatique smooth (suit playhead)
+[ ] Pas de teleportation (sauts)
+[ ] Vitesse scroll constante
+
+VERIFICATION STABILITE 5 MINUTES:
+
+1. Chronometre: lancer 5 minutes playback loop
+2. Observer pendant 5 minutes:
+
+[ ] Performance constante (pas de degradation)
+[ ] Framerate stable debut → fin
+[ ] Pas de ralentissement progressif
+[ ] Pas de fuite memoire visible (UI ralentit)
+
+VERIFICATION INTERACTION PENDANT PLAYBACK:
+
+1. Pendant playback, tester:
+   - Zoom in/out
+   - Scroll manuel
+   - Changement selection piste
+   - Creation note (double-clic)
+
+[ ] Interactions restent responsives (<50ms)
+[ ] Pas de lag visible
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T176 - CREATION NOTE (double-clic)
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Activer Piano Roll
+2. Double-cliquer dans grille Piano Roll:
+   - Position: ligne C4, mesure 2 (beat 2.0)
+3. Observer creation note
+
+VERIFICATION CREATION NOTE:
+
+[ ] Note apparait immediatement apres double-clic
+[ ] Note creee a position correcte:
+    - Pitch: C4 (ligne double-cliquee)
+    - Position horizontale: mesure 2 (timeline)
+
+VERIFICATION DUREE PAR DEFAUT:
+
+[ ] Duree note par defaut raisonnable:
+    - 1 beat (ex: 500ms a 120 BPM) OU
+    - 0.5 beat (250ms) OU
+    - Quantized (ex: 1/4 note)
+
+[ ] Duree visible (longueur rectangle note)
+
+VERIFICATION NOTE JOUEE:
+
+1. Selectionner note creee
+2. Lancer playback
+
+[ ] Note jouee correctement (pitch C4)
+[ ] Timing correct (mesure 2)
+[ ] Duree correcte
+
+VERIFICATION MULTI-CREATION:
+
+1. Double-cliquer E4, mesure 3
+2. Double-cliquer G4, mesure 4
+
+[ ] 3 notes creees (C4, E4, G4)
+[ ] Notes independantes
+[ ] Positions correctes
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T177 - MODIFICATION NOTE (drag)
+==============================================================================
+
+Priorite: P0
+Type: UI
+Duree: 3 min
+
+PROCEDURE:
+
+1. Creer note C4, mesure 1 (double-clic ou MIDI)
+2. Cliquer note (selectionner)
+3. Drag note vers nouvelle position:
+   - Nouvelle position: E4, mesure 3
+4. Relacher souris
+
+VERIFICATION DRAG NOTE:
+
+[ ] Note se deplace pendant drag
+[ ] Feedback visuel drag (note suit souris)
+[ ] Note semi-transparente pendant drag (optionnel)
+
+VERIFICATION NOUVELLE POSITION:
+
+[ ] Note deplacee a position finale:
+    - Pitch: E4 (nouvelle ligne)
+    - Position horizontale: mesure 3 (nouvelle timeline)
+
+[ ] Note reste selectionnee apres drag
+
+VERIFICATION SNAP TO GRID:
+
+[ ] Note snap sur grille (si snap actif):
+    - Pitch: snap sur ligne note (C, C#, D...)
+    - Position horizontale: snap sur beat (1.0, 1.25, 1.5...)
+
+[ ] OU drag libre (si snap desactive)
+
+VERIFICATION PAS DE DUPLICATION:
+
+[ ] 1 seule note apres drag (pas de copie)
+[ ] Note originale disparue (deplacee, pas copiee)
+
+VERIFICATION PLAYBACK:
+
+1. Lancer playback
+2. Ecouter note
+
+[ ] Note jouee a nouvelle position (E4, mesure 3)
+[ ] Pas de note residuelle a ancienne position
+
+VERIFICATION RESIZE NOTE (optionnel):
+
+1. Positionner souris sur bord droit note
+2. Drag bord droit (resize duree)
+
+[ ] Duree note change (rectangle s'etire)
+[ ] Nouvelle duree correcte
+[ ] Playback reflete nouvelle duree
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+T178 - ZOOM VERTICAL/HORIZONTAL
+==============================================================================
+
+Priorite: P1
+Type: UI
+Duree: 2 min
+
+PROCEDURE:
+
+1. Enregistrer notes MIDI (plusieurs octaves, plusieurs mesures)
+2. Activer Piano Roll
+
+ZOOM HORIZONTAL (timeline):
+
+3. Actionner zoom horizontal:
+   - Molette souris + Ctrl OU
+   - Bouton +/- horizontal OU
+   - Slider zoom horizontal
+
+4. Zoom IN (agrandir timeline):
+
+[ ] Mesures s'elargissent
+[ ] Beats plus espaces
+[ ] Notes rectangles plus larges
+[ ] Precision augmentee
+
+5. Zoom OUT (reduire timeline):
+
+[ ] Mesures se retrecissent
+[ ] Plus de mesures visibles viewport
+[ ] Notes rectangles plus etroites
+[ ] Vue d'ensemble
+
+ZOOM VERTICAL (pitches):
+
+6. Actionner zoom vertical:
+   - Molette souris + Shift OU
+   - Bouton +/- vertical OU
+   - Slider zoom vertical
+
+7. Zoom IN (agrandir hauteur notes):
+
+[ ] Lignes notes plus hautes
+[ ] Clavier piano touches plus grandes
+[ ] Moins d'octaves visibles viewport
+[ ] Precision pitch augmentee
+
+8. Zoom OUT (reduire hauteur notes):
+
+[ ] Lignes notes plus basses
+[ ] Clavier piano touches plus petites
+[ ] Plus d'octaves visibles viewport
+[ ] Vue d'ensemble pitch
+
+VERIFICATION NOTES RESTENT VISIBLES:
+
+[ ] Notes restent affichees correctement apres zoom
+[ ] Pas de disparition notes
+[ ] Pas de corruption visuelle
+[ ] Position notes correcte
+
+VERIFICATION COMBINAISON ZOOM:
+
+1. Zoom IN horizontal + Zoom IN vertical
+
+[ ] Zoom combine fonctionne
+[ ] Notes grandes (precision max)
+
+2. Zoom OUT horizontal + Zoom OUT vertical
+
+[ ] Vue d'ensemble complete
+[ ] Toutes notes visibles
+
+VERIFICATION LIMITES ZOOM:
+
+[ ] Zoom IN max: limite raisonnable (ex: 1 beat = 200 px)
+[ ] Zoom OUT max: limite raisonnable (ex: 1 mesure = 10 px min)
+[ ] Pas de zoom infini
+[ ] Pas de crash zoom extreme
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+NOTES:
+_______________________________________________________________________
+
+==============================================================================
+CHECKLIST FINALE TESTS UI
+==============================================================================
+
+[ ] T170 - Affichage base Piano Roll:           PASS / FAIL
+[ ] T171 - Live play notes apparaissent:        PASS / FAIL
+[ ] T172 - Progression mesures/playhead:        PASS / FAIL
+[ ] T173 - Multi-pistes (4 max):                PASS / FAIL
+[ ] T174 - Themes (Dark, A4):                   PASS / FAIL
+[ ] T175 - Performance framerate:               PASS / FAIL
+[ ] T176 - Creation note (double-clic):         PASS / FAIL
+[ ] T177 - Modification note (drag):            PASS / FAIL
+[ ] T178 - Zoom vertical/horizontal:            PASS / FAIL
+
+SCORE UI: ___/9 PASS
+
+CRITERES VALIDATION:
+- Piano Roll affiche sans crash
+- Notes apparaissent en live play (<100ms)
+- Playhead synchronise avec audio
+- 4 pistes affichees clairement (principale + 3 overlays)
+- Themes Dark et A4 fonctionnels
+- Performance fluide >30 fps estime
+- Creation/modification notes fonctionne
+- Zoom fonctionnel
+
+NOTES FINALES:
+_______________________________________________________________________
+_______________________________________________________________________
+
+Remplir S9_REPORT.md section UI avec resultats.
+
+==============================================================================
+FIN PROCEDURES TESTS UI SPRINT 9
+==============================================================================

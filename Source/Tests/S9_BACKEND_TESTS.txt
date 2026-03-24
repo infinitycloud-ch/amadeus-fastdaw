@@ -1,0 +1,591 @@
+==============================================================================
+FASTDAW - SPRINT 9 QA
+PROCEDURES TESTS BACKEND (VALIDATION MidiTimeline)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~25 minutes
+Projet: /Users/studio_m3/moulinsart/projects/fastdaw
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Build DEBUG (logs console necessaires):
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Lancer avec capture logs:
+   ./build_debug/fastdaw 2>&1 | tee fastdaw_s9_logs.txt
+
+3. Outils requis:
+   - Terminal (logs console)
+   - Clavier MIDI (ou MIDI virtuel)
+   - Chronometre (pour mesure timing)
+
+==============================================================================
+T160 - ENREGISTREMENT NOTES noteOn/noteOff
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Creer MidiTimeline pour Track 0
+2. Selectionner Track 0 (MIDI routing SELECTED)
+3. Demarrer playback/record
+4. Envoyer MIDI noteOn C4 (pitch 60, velocity 100)
+5. Attendre 500ms (chronometre)
+6. Envoyer MIDI noteOff C4
+7. Arreter playback/record
+8. Observer logs
+
+VERIFICATION LOGS ENREGISTREMENT:
+
+grep -i "noteOn\|noteOff\|MidiTimeline\|note recorded" fastdaw_s9_logs.txt
+
+[ ] Log "MidiTimeline::noteOn(pitch=60, velocity=100)" present
+[ ] Log "MidiTimeline::noteOff(pitch=60)" present
+[ ] Log "Note recorded: pitch=60, duration=~500ms" present
+[ ] Timestamp noteOff - noteOn = ~500ms
+
+VERIFICATION DONNEES:
+
+1. Verifier note enregistree dans timeline
+2. Inspecter logs:
+
+[ ] Pitch: 60 (C4)
+[ ] Velocity: 100
+[ ] Duree: ~500ms (tolerance ±50ms)
+[ ] Start time: correct (timestamp debut record)
+[ ] End time: correct (timestamp fin record)
+
+VERIFICATION AUDIO PLAYBACK:
+
+1. Rejouer timeline
+2. Ecouter note C4 jouee
+
+[ ] Note jouee au bon moment
+[ ] Duree correcte (~500ms)
+[ ] Pitch correct (C4 = 440 Hz × 2^(-9/12) = 261.63 Hz)
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs noteOn/noteOff]
+```
+
+==============================================================================
+T161 - CHEVAUCHEMENT NOTES
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Creer MidiTimeline pour Track 0
+2. Demarrer playback/record
+3. Envoyer noteOn C4 (pitch 60) à t=0ms
+4. Attendre 250ms
+5. Envoyer noteOn E4 (pitch 64) à t=250ms (AVANT noteOff C4)
+6. Attendre 250ms (t=500ms total)
+7. Envoyer noteOff C4 à t=500ms
+8. Attendre 250ms (t=750ms total)
+9. Envoyer noteOff E4 à t=750ms
+10. Arreter record
+
+VERIFICATION LOGS CHEVAUCHEMENT:
+
+grep -i "noteOn\|noteOff\|overlap\|concurrent" fastdaw_s9_logs.txt
+
+[ ] Log "noteOn(pitch=60)" à t=0ms
+[ ] Log "noteOn(pitch=64)" à t=250ms (avant noteOff pitch=60)
+[ ] Log "noteOff(pitch=60)" à t=500ms
+[ ] Log "noteOff(pitch=64)" à t=750ms
+
+VERIFICATION ENREGISTREMENT:
+
+[ ] 2 notes distinctes enregistrees
+[ ] Note C4: duree ~500ms
+[ ] Note E4: duree ~500ms
+[ ] Chevauchement 250ms detecte
+[ ] Pas de fusion notes
+
+VERIFICATION DONNEES TIMELINE:
+
+1. Verifier timeline contient 2 notes separees:
+
+[ ] Note 1: pitch=60, start=0ms, end=500ms
+[ ] Note 2: pitch=64, start=250ms, end=750ms
+[ ] Notes independantes (pas fusionnees)
+
+VERIFICATION PLAYBACK:
+
+1. Rejouer timeline
+2. Ecouter:
+
+[ ] C4 demarre à t=0ms
+[ ] E4 demarre à t=250ms (pendant que C4 joue)
+[ ] C4 s'arrete à t=500ms
+[ ] E4 s'arrete à t=750ms
+[ ] 2 notes audibles simultanement entre 250-500ms
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs chevauchement]
+```
+
+==============================================================================
+T162 - EFFACEMENT PISTE (clearTrack)
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 2 min
+
+PROCEDURE:
+
+1. Enregistrer 5 notes sur Track 0:
+   - C4, D4, E4, F4, G4 (pitches 60, 62, 64, 65, 67)
+
+2. Enregistrer 3 notes sur Track 1:
+   - A4, B4, C5 (pitches 69, 71, 72)
+
+3. Verifier logs:
+
+[ ] Track 0: 5 notes enregistrees
+[ ] Track 1: 3 notes enregistrees
+
+4. Appeler clearTrack(0)
+
+VERIFICATION LOGS clearTrack:
+
+grep -i "clearTrack\|clear track\|erase track" fastdaw_s9_logs.txt
+
+[ ] Log "MidiTimeline::clearTrack(trackIndex=0)" present
+[ ] Log "Track 0: 5 notes removed" ou equivalent
+[ ] Pas de log "Track 1 cleared"
+
+VERIFICATION SELECTIVE:
+
+1. Verifier timeline apres clearTrack(0):
+
+[ ] Track 0: 0 note (vide)
+[ ] Track 1: 3 notes intactes (A4, B4, C5)
+
+2. Rejouer timeline:
+
+[ ] Track 0: silence (pas de notes jouees)
+[ ] Track 1: 3 notes jouees correctement
+
+VERIFICATION INDEPENDANCE PISTES:
+
+[ ] clearTrack(0) n'affecte pas Track 1
+[ ] clearTrack(0) n'affecte pas Track 2-5
+[ ] Effacement selectif fonctionne
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs clearTrack]
+```
+
+==============================================================================
+T163 - EFFACEMENT GLOBAL (clearAll)
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 2 min
+
+PROCEDURE:
+
+1. Enregistrer notes sur toutes pistes:
+   - Track 0: 5 notes (C4-G4)
+   - Track 1: 3 notes (A4-C5)
+   - Track 2: 4 notes (D4-G4)
+   - Track 3: 2 notes (E4-F4)
+
+Total: 14 notes sur 4 pistes
+
+2. Verifier logs:
+
+[ ] Track 0-3: notes enregistrees correctement
+
+3. Appeler clearAll()
+
+VERIFICATION LOGS clearAll:
+
+grep -i "clearAll\|clear all\|erase all" fastdaw_s9_logs.txt
+
+[ ] Log "MidiTimeline::clearAll()" present
+[ ] Log "All tracks cleared" ou equivalent
+[ ] Log "Total notes removed: 14" (optionnel)
+
+VERIFICATION EFFACEMENT TOTAL:
+
+1. Verifier timeline apres clearAll():
+
+[ ] Track 0: 0 note
+[ ] Track 1: 0 note
+[ ] Track 2: 0 note
+[ ] Track 3: 0 note
+[ ] Timeline completement vide
+
+2. Rejouer timeline:
+
+[ ] Silence total (aucune note jouee)
+[ ] Pas de note residuelle
+
+VERIFICATION RESET COMPLET:
+
+[ ] clearAll() efface toutes pistes
+[ ] Timeline reinitialise
+[ ] Pret pour nouvel enregistrement
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs clearAll]
+```
+
+==============================================================================
+T164 - ROBUSTESSE NOMBREUSES NOTES
+==============================================================================
+
+Priorite: P0
+Type: Robustesse
+Duree: 5 min
+
+PROCEDURE:
+
+1. Enregistrer notes multi-pistes:
+   - Track 0: 100 notes (sequence rapide C4-C5 loop)
+   - Track 1: 150 notes (sequence E4-E5 loop)
+   - Track 2: 200 notes (sequence G4-G5 loop)
+   - Track 3: 100 notes (sequence C4-C5 loop)
+
+Total: 550 notes
+
+2. Methode enregistrement:
+   - Script MIDI automatique ou
+   - Loop rapide noteOn/noteOff toutes 100ms
+
+VERIFICATION LOGS ROBUSTESSE:
+
+grep -i "note recorded\|timeline size\|memory" fastdaw_s9_logs.txt
+
+[ ] Logs enregistrement reguliers
+[ ] Pas de log "ERROR" ou "FAIL"
+[ ] Pas de log "Memory allocation failed"
+[ ] Pas de log "Timeline overflow"
+
+VERIFICATION ENREGISTREMENT:
+
+1. Compter notes enregistrees par track:
+
+[ ] Track 0: 100 notes
+[ ] Track 1: 150 notes
+[ ] Track 2: 200 notes
+[ ] Track 3: 100 notes
+[ ] TOTAL: 550 notes
+
+2. Verifier aucune note perdue:
+
+[ ] Toutes notes enregistrees (count correct)
+[ ] Pas de note manquante
+[ ] Pas de note corrompue
+
+VERIFICATION PERFORMANCE:
+
+1. Mesurer temps acces timeline:
+
+[ ] Acces lecture timeline: <100ms
+[ ] Pas de ralentissement notable
+[ ] UI reste responsive
+
+VERIFICATION MEMOIRE:
+
+grep -i "leak\|free\|allocation" fastdaw_s9_logs.txt
+
+[ ] Pas de fuite memoire detectee
+[ ] Allocation/free correcte
+[ ] Memoire stable
+
+VERIFICATION PLAYBACK:
+
+1. Rejouer timeline complete (550 notes):
+
+[ ] Toutes notes jouees
+[ ] Timing correct
+[ ] Pas de latence cumulative
+[ ] Pas de freeze audio
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs robustesse]
+```
+
+==============================================================================
+T165 - CONVERSION TEMPORELLE (beats)
+==============================================================================
+
+Priorite: P0
+Type: Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Configurer tempo: 120 BPM
+2. Verifier log: "Tempo: 120 BPM"
+
+Calcul theorique:
+- 120 BPM = 2 beats/sec = 500ms/beat
+- 1 beat = 500ms
+- 2 beats = 1000ms = 1 sec
+
+3. Enregistrer notes avec timing precis:
+   - Note 1: noteOn à t=0ms → position beat 0.0
+   - Note 2: noteOn à t=500ms → position beat 1.0
+   - Note 3: noteOn à t=1000ms → position beat 2.0
+   - Note 4: noteOn à t=1500ms → position beat 3.0
+
+VERIFICATION LOGS CONVERSION:
+
+grep -i "beat\|tempo\|time to beat\|beat position" fastdaw_s9_logs.txt
+
+[ ] Log "Tempo: 120 BPM" present
+[ ] Log "timeToBeats() conversion" present (si impl)
+[ ] Logs positions beats pour chaque note
+
+VERIFICATION POSITIONS BEATS:
+
+1. Note 1 (t=0ms):
+
+[ ] Position beat: 0.0 (tolerance ±0.05)
+
+2. Note 2 (t=500ms):
+
+[ ] Position beat: 1.0 (tolerance ±0.05)
+
+3. Note 3 (t=1000ms):
+
+[ ] Position beat: 2.0 (tolerance ±0.05)
+
+4. Note 4 (t=1500ms):
+
+[ ] Position beat: 3.0 (tolerance ±0.05)
+
+VERIFICATION FORMULE CONVERSION:
+
+Formule attendue:
+beats = (timeInMs / 1000.0) * (tempo / 60.0)
+
+Exemple: t=500ms, tempo=120 BPM
+beats = (500 / 1000) * (120 / 60) = 0.5 * 2 = 1.0 ✓
+
+[ ] Formule conversion correcte
+[ ] Coherence tempo/time/beats
+
+VERIFICATION PLAYBACK GRILLE:
+
+1. Afficher grille beats dans Piano Roll
+2. Verifier notes alignees sur grille:
+
+[ ] Note 1 alignee sur beat 0
+[ ] Note 2 alignee sur beat 1
+[ ] Note 3 alignee sur beat 2
+[ ] Note 4 alignee sur beat 3
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs conversion beats]
+```
+
+==============================================================================
+T166 - COMPILATION ET TESTS UNITAIRES
+==============================================================================
+
+Priorite: P0
+Type: Build
+Duree: 3 min
+
+PROCEDURE:
+
+1. Build Debug:
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+VERIFICATION BUILD DEBUG:
+
+[ ] Build complete: 0 erreur
+[ ] Warnings: <10 (acceptable)
+[ ] Executable genere: ./build_debug/fastdaw
+[ ] Pas d'erreur linkage
+
+2. Build Release:
+   cmake -B build_release -DCMAKE_BUILD_TYPE=Release
+   cmake --build build_release
+
+VERIFICATION BUILD RELEASE:
+
+[ ] Build complete: 0 erreur
+[ ] Warnings: <10
+[ ] Executable genere: ./build_release/fastdaw
+
+3. Lancer tests unitaires DUPONT1 (MidiTimeline):
+   ./build_debug/fastdaw_tests "[miditimeline]"
+
+VERIFICATION TESTS UNITAIRES:
+
+[ ] Tests MidiTimeline TOUS PASS
+[ ] Assertions: 0 FAIL
+[ ] Coverage: noteOn/noteOff, clearTrack, clearAll, overlap
+
+Exemple output attendu:
+```
+===============================================================================
+All tests passed (15 assertions in 8 test cases)
+```
+
+4. Lancer tests complets (non-regression):
+   ./build_debug/fastdaw_tests
+
+VERIFICATION NON-REGRESSION:
+
+[ ] Tests Sprint 1-8: TOUS PASS
+[ ] Pas de regression detectee
+[ ] Tests FX, Mixer, Multipiste: OK
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS BUILD:
+```
+[Copier erreurs/warnings build]
+```
+
+OUTPUT TESTS:
+```
+[Copier output tests unitaires]
+```
+
+==============================================================================
+T167 - NON-REGRESSION EXPORT WAV
+==============================================================================
+
+Priorite: P0
+Type: Non-regression
+Duree: 2 min
+
+PROCEDURE:
+
+1. Enregistrer notes MIDI sur Track 0:
+   - 5 notes C4, D4, E4, F4, G4
+   - Duree chaque note: 500ms
+
+2. Lancer playback (notes MIDI jouees par VST Pianoteq)
+
+3. Menu: File → Export WAV
+4. Exporter: /tmp/test_sprint9_midi.wav
+
+VERIFICATION LOGS EXPORT:
+
+grep -i "export\|wav" fastdaw_s9_logs.txt
+
+[ ] Log "Exporter::exportToWAV(/tmp/test_sprint9_midi.wav)" present
+[ ] Log "Sample rate: 48000" present
+[ ] Log "Bit depth: 16" present
+[ ] Log "Export complete: SUCCESS" present
+[ ] Pas d'erreur "Export failed"
+
+VERIFICATION FICHIER WAV:
+
+ls -lh /tmp/test_sprint9_midi.wav
+
+[ ] Fichier existe
+[ ] Taille >0 bytes (attendu: ~plusieurs Ko)
+
+file /tmp/test_sprint9_midi.wav
+
+[ ] Output: "RIFF...WAVE audio, 48000 Hz, stereo, 16-bit"
+
+VERIFICATION AUDIO PLAYBACK:
+
+afplay /tmp/test_sprint9_midi.wav (macOS)
+
+[ ] Audio joue correctement
+[ ] 5 notes audibles (C4, D4, E4, F4, G4)
+[ ] Son identique lecture FastDAW
+[ ] Pas de corruption audio
+
+VERIFICATION FORMAT WAV:
+
+[ ] Format: WAV PCM 16-bit stereo
+[ ] Sample rate: 48000 Hz
+[ ] Pas de clipping (peak <0 dBFS)
+[ ] Export MIDI→WAV fonctionne toujours
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs export WAV]
+```
+
+==============================================================================
+CHECKLIST FINALE TESTS BACKEND
+==============================================================================
+
+[ ] T160 - Enregistrement noteOn/noteOff:        PASS / FAIL
+[ ] T161 - Chevauchement notes:                  PASS / FAIL
+[ ] T162 - clearTrack() selective:               PASS / FAIL
+[ ] T163 - clearAll() global:                    PASS / FAIL
+[ ] T164 - Robustesse 550 notes:                 PASS / FAIL
+[ ] T165 - Conversion temporelle beats:          PASS / FAIL
+[ ] T166 - Compilation + tests unitaires:        PASS / FAIL
+[ ] T167 - Non-regression export WAV:            PASS / FAIL
+
+SCORE BACKEND: ___/8 PASS
+
+CRITERES VALIDATION:
+- Enregistrement MIDI notes correct (noteOn/noteOff)
+- Chevauchement notes gere sans fusion
+- clearTrack/clearAll fonctionnent
+- 550+ notes supportees sans perte
+- Conversion beats coherente (120 BPM)
+- Build propre (0 erreur)
+- Tests unitaires DUPONT1 PASS
+- Export WAV fonctionne toujours
+
+ANALYSE LOGS FINALE:
+
+grep -c "ERROR" fastdaw_s9_logs.txt
+Erreurs: _____
+
+grep -c "WARNING" fastdaw_s9_logs.txt
+Warnings: _____
+
+grep -i "crash\|assert\|abort" fastdaw_s9_logs.txt
+Crashes: _____
+
+Remplir S9_REPORT.md section Backend avec resultats.
+
+==============================================================================
+FIN PROCEDURES TESTS BACKEND SPRINT 9
+==============================================================================

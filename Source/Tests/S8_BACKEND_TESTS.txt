@@ -1,0 +1,532 @@
+==============================================================================
+FASTDAW - SPRINT 8 QA
+PROCEDURES TESTS BACKEND (VALIDATION HOOKS UI→BACKEND)
+==============================================================================
+
+QA: TINTIN
+Date: 2025-11-18
+Duree estimee: ~20 minutes
+Projet: /Users/studio_m3/moulinsart/projects/fastdaw
+
+==============================================================================
+PREPARATION
+==============================================================================
+
+1. Build DEBUG (logs console necessaires):
+   cd /Users/studio_m3/moulinsart/projects/fastdaw
+   cmake -B build_debug -DCMAKE_BUILD_TYPE=Debug
+   cmake --build build_debug
+
+2. Lancer avec capture logs:
+   ./build_debug/fastdaw 2>&1 | tee fastdaw_s8_logs.txt
+
+3. Outils requis:
+   - Terminal (logs console)
+   - Source audio test
+   - Clavier MIDI
+
+==============================================================================
+T143 - HOOK setTrackMuted()
+==============================================================================
+
+Priorite: P0
+Type: UI→Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: cliquer bouton M (Mute)
+2. Observer logs console immediatement
+
+VERIFICATION LOGS HOOK:
+
+grep -i "setTrackMuted\|setMuted\|mute" fastdaw_s8_logs.txt
+
+[ ] Log "setTrackMuted(0, true)" present
+    OU "Track::setMuted(0, true)"
+    OU equivalent avec index 0 (Track 1)
+
+[ ] Timestamp log recent (<1 sec)
+[ ] Pas d'erreur apres hook
+
+3. Re-cliquer M (unmute)
+[ ] Log "setTrackMuted(0, false)"
+
+4. Tester Track 3:
+   Cliquer M
+[ ] Log "setTrackMuted(2, true)" (index 2 = Track 3)
+
+5. Tester Track 6:
+   Cliquer M
+[ ] Log "setTrackMuted(5, true)" (index 5 = Track 6)
+
+VERIFICATION INDICES PISTES:
+
+Track 1 → index 0: [ ] OK
+Track 2 → index 1: [ ] OK
+Track 3 → index 2: [ ] OK
+Track 4 → index 3: [ ] OK
+Track 5 → index 4: [ ] OK
+Track 6 → index 5: [ ] OK
+
+VERIFICATION AUDIO:
+
+1. Jouer signal test sine 440 Hz sur Track 1
+2. Mute Track 1
+3. Ecouter audio:
+
+[ ] Audio silencieuse (mute effectif backend)
+[ ] VU meter Track 1 a -inf dB
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setTrackMuted]
+```
+
+==============================================================================
+T144 - HOOK setTrackSolo()
+==============================================================================
+
+Priorite: P0
+Type: UI→Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 2: cliquer bouton S (Solo)
+2. Observer logs
+
+VERIFICATION LOGS HOOK:
+
+grep -i "setTrackSolo\|setSolo\|solo" fastdaw_s8_logs.txt
+
+[ ] Log "setTrackSolo(1, true)" present (index 1 = Track 2)
+[ ] Log "updateSoloMuteLogic()" present
+[ ] Logs autres pistes:
+    "Track 0: audible = false"
+    "Track 1: audible = true" (solo)
+    "Track 2-5: audible = false"
+
+3. Desolo Track 2
+[ ] Log "setTrackSolo(1, false)"
+[ ] Log "All tracks: audible = true"
+
+4. Multi-solo: Track 2 + Track 5
+   Cliquer S Track 2
+   Cliquer S Track 5
+
+[ ] Log "setTrackSolo(1, true)"
+[ ] Log "setTrackSolo(4, true)"
+[ ] Log "Track 1,4: audible = true"
+[ ] Log "Track 0,2,3,5: audible = false"
+
+VERIFICATION AUDIO:
+
+1. Jouer audio sur Track 1, 2, 3
+2. Solo Track 2
+3. Ecouter:
+
+[ ] Seule Track 2 audible
+[ ] Track 1, 3 silencieuses (mutees par solo)
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setTrackSolo]
+```
+
+==============================================================================
+T145 - HOOK setTrackVolume()
+==============================================================================
+
+Priorite: P0
+Type: UI→Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: drag volume fader a 50%
+2. Observer logs
+
+VERIFICATION LOGS HOOK:
+
+grep -i "setTrackVolume\|setVolume\|volume" fastdaw_s8_logs.txt
+
+[ ] Log "setTrackVolume(0, 0.5)" present
+    OU valeur proche 0.5 (tolerance ±0.05)
+
+3. Drag fader a 0%
+[ ] Log "setTrackVolume(0, 0.0)"
+
+4. Drag fader a 100%
+[ ] Log "setTrackVolume(0, 1.0)"
+
+5. Tester Track 4:
+   Drag fader a 75%
+[ ] Log "setTrackVolume(3, 0.75)"
+    Valeur proche 0.75
+
+VERIFICATION RANGE VALEURS:
+
+[ ] Valeurs toujours dans range [0.0, 1.0]
+[ ] Pas de valeur negative
+[ ] Pas de valeur >1.0
+[ ] Precision decimale (ex: 0.456 pas 0.5)
+
+VERIFICATION AUDIO:
+
+1. Jouer signal test fullscale sur Track 1
+2. Drag volume a 50%
+3. Observer VU meter:
+
+[ ] Niveau reduit ~-6dB
+[ ] Audio volume change audible
+
+4. Drag volume a 0%
+[ ] Audio silence
+[ ] VU meter -inf dB
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setTrackVolume]
+```
+
+==============================================================================
+T146 - HOOK setTrackArmed()
+==============================================================================
+
+Priorite: P0
+Type: UI→Backend
+Duree: 2 min
+
+PROCEDURE:
+
+1. Track 3: cliquer bouton R/A (Arm)
+2. Observer logs
+
+VERIFICATION LOGS HOOK:
+
+grep -i "setTrackArmed\|setArmed\|armed" fastdaw_s8_logs.txt
+
+[ ] Log "setTrackArmed(2, true)" present (index 2 = Track 3)
+
+3. Desarmer Track 3
+[ ] Log "setTrackArmed(2, false)"
+
+4. Tester Track 5:
+   Armer Track 5
+[ ] Log "setTrackArmed(4, true)" (index 4)
+
+VERIFICATION ETAT:
+
+1. Armer Track 1
+2. Mode MIDI routing: ARMED
+3. Envoyer MIDI note
+
+[ ] Track 1 recoit MIDI (armed)
+[ ] Autres tracks ne recoivent pas (non-armees)
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setTrackArmed]
+```
+
+==============================================================================
+T147 - HOOK setTrackMidiInput()
+==============================================================================
+
+Priorite: P0
+Type: UI→Backend
+Duree: 3 min
+
+PROCEDURE:
+
+1. Track 1: cliquer MIDI selector dropdown
+2. Selectionner "CASIO" (ou source hardware disponible)
+3. Observer logs
+
+VERIFICATION LOGS HOOK:
+
+grep -i "setTrackMidiInput\|setMidiInput\|MIDI input" fastdaw_s8_logs.txt
+
+[ ] Log "setTrackMidiInput(0, 'CASIO')" present
+    OU log avec ID source MIDI
+    OU log "Track 0: MIDI input = CASIO"
+
+4. Selectionner "Ch5"
+[ ] Log "setTrackMidiInput(0, 'Ch5')"
+    OU equivalent channel 5
+
+5. Tester Track 2:
+   Selectionner "Virtual"
+[ ] Log "setTrackMidiInput(1, 'Virtual')" (index 1)
+
+6. Selectionner "All Channels"
+[ ] Log "setTrackMidiInput(1, 'All')"
+    OU channel 0
+
+VERIFICATION ROUTING:
+
+1. Track 1: MIDI input = "CASIO"
+2. Track 2: MIDI input = "Virtual"
+3. Envoyer MIDI depuis CASIO
+
+[ ] Seule Track 1 recoit MIDI
+[ ] Log "MIDI from CASIO routed to track 0"
+
+4. Envoyer MIDI depuis Virtual
+[ ] Seule Track 2 recoit MIDI
+[ ] Log "MIDI from Virtual routed to track 1"
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs setTrackMidiInput]
+```
+
+==============================================================================
+T148 - COMPORTEMENT MUTE BACKEND
+==============================================================================
+
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+PROCEDURE:
+
+1. Jouer signal sine 440 Hz sur Track 1, 2, 3
+2. Mute Track 2
+3. Observer logs + audio
+
+VERIFICATION BACKEND:
+
+grep -i "process\|mute\|audible" fastdaw_s8_logs.txt
+
+[ ] Log "Track 1: processing audio (not muted)"
+[ ] Log "Track 2: output silenced (muted)"
+[ ] Log "Track 3: processing audio (not muted)"
+
+VERIFICATION AUDIO:
+
+[ ] Track 1 audible
+[ ] Track 2 silencieuse
+[ ] Track 3 audible
+
+4. Mute Track 1 et Track 3
+[ ] Toutes tracks silencieuses
+[ ] Master output silence
+[ ] Log "Master: silence (all tracks muted)"
+
+5. Unmute Track 2
+[ ] Track 2 audible
+[ ] Track 1, 3 toujours silencieuses
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+==============================================================================
+T149 - COMPORTEMENT SOLO BACKEND
+==============================================================================
+
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+PROCEDURE:
+
+1. Jouer audio Track 1, 2, 3
+2. Solo Track 2
+3. Observer logs
+
+VERIFICATION BACKEND SOLO LOGIC:
+
+grep -i "solo\|audible" fastdaw_s8_logs.txt
+
+[ ] Log "updateSoloMuteLogic() called"
+[ ] Log "Track 0: audible = false (muted by solo)"
+[ ] Log "Track 1: audible = true (solo)"
+[ ] Log "Track 2: audible = false (muted by solo)"
+
+VERIFICATION AUDIO:
+
+[ ] Seule Track 2 audible
+[ ] Track 1, 3 silencieuses
+
+4. Multi-solo: Track 2 + Track 4
+[ ] Log "Track 1: audible = true (solo)"
+[ ] Log "Track 3: audible = true (solo)"
+[ ] Track 2 ET Track 4 audibles
+[ ] Autres silencieuses
+
+5. Desolo toutes
+[ ] Log "All tracks: audible = true (no solo)"
+[ ] Toutes tracks audibles
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+==============================================================================
+T150 - ROUTING MIDI SELECTED TRACK
+==============================================================================
+
+Priorite: P0
+Type: Fonctionnel
+Duree: 3 min
+
+PROCEDURE:
+
+1. Mode MIDI routing: SELECTED TRACK (defaut)
+2. Selectionner Track 1
+3. Envoyer MIDI note C4 (clavier)
+
+VERIFICATION LOGS ROUTING:
+
+grep -i "MIDI\|routed\|selected" fastdaw_s8_logs.txt
+
+[ ] Log "MIDI routing mode: SELECTED"
+[ ] Log "Selected track: 0"
+[ ] Log "MIDI note routed to track 0"
+[ ] Pas de log "MIDI routed to track 1-5"
+
+4. Selectionner Track 3
+5. Envoyer MIDI note E4
+
+[ ] Log "Selected track: 2"
+[ ] Log "MIDI note routed to track 2"
+
+6. Selectionner Track 6
+7. Envoyer MIDI note G4
+
+[ ] Log "Selected track: 5"
+[ ] Log "MIDI note routed to track 5"
+
+VERIFICATION AUDIO:
+
+[ ] Seule piste selectionnee joue note MIDI
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+LOGS PERTINENTS:
+```
+[Copier logs MIDI routing]
+```
+
+==============================================================================
+T154 - EXPORT WAV NON-REGRESSION
+==============================================================================
+
+Priorite: P0
+Type: Non-regression
+Duree: 3 min
+
+PROCEDURE:
+
+1. Jouer audio sur Track 1
+2. Menu: File → Export WAV
+3. Exporter: /tmp/test_sprint8.wav
+
+VERIFICATION LOGS EXPORT:
+
+grep -i "export\|wav" fastdaw_s8_logs.txt
+
+[ ] Log "Exporter::exportToWAV(/tmp/test_sprint8.wav)"
+[ ] Log "Sample rate: 48000"
+[ ] Log "Bit depth: 16"
+[ ] Log "Export complete: SUCCESS"
+[ ] Pas d'erreur "Export failed"
+
+VERIFICATION FICHIER:
+
+ls -lh /tmp/test_sprint8.wav
+
+[ ] Fichier existe
+[ ] Taille >0 bytes
+
+file /tmp/test_sprint8.wav
+
+[ ] Output: "RIFF...WAVE audio"
+
+afplay /tmp/test_sprint8.wav (macOS)
+
+[ ] Audio joue correctement
+[ ] Son identique lecture FastDAW
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+==============================================================================
+T155 - TESTS EXISTANTS PASS
+==============================================================================
+
+Priorite: P0
+Type: Non-regression
+Duree: 5 min
+
+PROCEDURE:
+
+1. Lancer tous tests:
+   ./build_debug/fastdaw_tests
+
+VERIFICATION RESULTATS:
+
+[ ] Tous tests Sprint 1-7 PASS
+[ ] Aucune regression
+[ ] 0 test FAIL
+
+Si tests FAIL:
+- Noter IDs tests echoues: _____________
+- Copier assertions failed
+- Marquer comme REGRESSION
+
+RESULTAT: [ ] PASS / [ ] FAIL
+
+OUTPUT TESTS:
+```
+[Copier output tests si FAIL]
+```
+
+==============================================================================
+CHECKLIST FINALE TESTS BACKEND
+==============================================================================
+
+[ ] T143 - Hook setTrackMuted():         PASS / FAIL
+[ ] T144 - Hook setTrackSolo():          PASS / FAIL
+[ ] T145 - Hook setTrackVolume():        PASS / FAIL
+[ ] T146 - Hook setTrackArmed():         PASS / FAIL
+[ ] T147 - Hook setTrackMidiInput():     PASS / FAIL
+[ ] T148 - Comportement Mute backend:    PASS / FAIL
+[ ] T149 - Comportement Solo backend:    PASS / FAIL
+[ ] T150 - Routing MIDI SELECTED:        PASS / FAIL
+[ ] T154 - Export WAV non-regression:    PASS / FAIL
+[ ] T155 - Tests existants PASS:         PASS / FAIL
+
+SCORE BACKEND: ___/10 PASS
+
+CRITERES VALIDATION:
+- Tous hooks UI→Backend appelés correctement
+- Indices pistes corrects (0-5)
+- Comportement Mute/Solo correct
+- MIDI routing fonctionne
+- Aucune regression
+
+ANALYSE LOGS FINALE:
+
+grep -c "ERROR" fastdaw_s8_logs.txt
+Erreurs: _____
+
+grep -c "WARNING" fastdaw_s8_logs.txt
+Warnings: _____
+
+grep -i "crash\|assert" fastdaw_s8_logs.txt
+Crashes: _____
+
+Remplir S8_REPORT.md section Backend avec resultats.
+
+==============================================================================
+FIN PROCEDURES TESTS BACKEND SPRINT 8
+==============================================================================
